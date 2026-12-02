@@ -1,0 +1,19 @@
+---
+# Source: beacon/templates/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: station
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: station
+  template:
+    metadata:
+      labels:
+        app: station
+    spec:
+      containers:
+        - name: web
+          image: "nginx:1.28"

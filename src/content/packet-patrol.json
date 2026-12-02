@@ -1,0 +1,11 @@
+{
+  "id":"packet-patrol","version":"1.0.0","profile":"kubernetes-city-1","difficulty":"beginner","durationMinutes":4,
+  "title":"Packet patrol","summary":"Follow a Service request to its Pod, then reroute traffic around a failed worker.",
+  "references":["https://kubernetes.io/docs/concepts/services-networking/service/"],
+  "steps":[
+    {"rule":"delivery","title":"Deliver a packet to web","instruction":"Two Pods are ready behind one Service. Choose Send packet or use the terminal. Follow the moving line to the Pod that answered.","command":"curl http://web"},
+    {"rule":"rotation","title":"Find the other backend","instruction":"Predict which worker will answer next, then send another packet. This simulator rotates through the eligible endpoints.","command":"curl http://web"},
+    {"rule":"survivor","title":"Route around a failed worker","instruction":"Disconnect worker-01. Compare requests before and after detection. Once the node reports NotReady, deliver a packet to worker-02.","command":"kubectl get endpointslices"}
+  ],
+  "debrief":"Both Pods answered through the same Service address. After detection, the endpoint list excluded the lost worker and the surviving backend handled the request."
+}

@@ -1,0 +1,67 @@
+{
+  "id": "living-cluster",
+  "version": "1.0.0",
+  "world": "kubernetes",
+  "difficulty": "beginner",
+  "seed": 42,
+  "nodes": [
+    {
+      "name": "worker-01",
+      "cpuMilli": 2000,
+      "memoryMi": 2048
+    },
+    {
+      "name": "worker-02",
+      "cpuMilli": 2000,
+      "memoryMi": 2048
+    }
+  ],
+  "files": {
+    "/workspace/deployment.yaml": "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: web\n  namespace: default\nspec:\n  replicas: 3\n  selector:\n    matchLabels:\n      app: web\n  template:\n    metadata:\n      labels:\n        app: web\n    spec:\n      containers:\n        - name: nginx\n          image: nginx:1.27\n          ports:\n            - containerPort: 80\n          resources:\n            requests:\n              cpu: 200m\n              memory: 128Mi\n"
+  },
+  "references": [
+    "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+    "https://kubernetes.io/docs/concepts/services-networking/service/",
+    "https://kubernetes.io/docs/concepts/architecture/nodes/"
+  ],
+  "title": "Living cluster",
+  "profile": "kubernetes-city-1",
+  "durationMinutes": 10,
+  "summary": "Deploy three web replicas, then restore traffic after a worker outage.",
+  "steps": [
+    {
+      "rule": "inspected",
+      "title": "Inspect both worker nodes",
+      "instruction": "Read the node inventory to see the capacity available to the scheduler.",
+      "command": "kubectl get nodes"
+    },
+    {
+      "rule": "deployment",
+      "title": "Create the web Deployment",
+      "instruction": "Request three replicas. Predict whether the API accepting your Deployment makes the Pods immediately ready.",
+      "command": "kubectl create deployment web --image=nginx:1.27 --replicas=3"
+    },
+    {
+      "rule": "baseline",
+      "title": "Reach three ready backends through web",
+      "instruction": "Step the clock until the Pods are ready. Expose the Deployment and send a virtual request.",
+      "command": "kubectl expose deployment web --port=80 --target-port=80"
+    },
+    {
+      "rule": "fault",
+      "title": "Disconnect worker-01",
+      "instruction": "Disconnect the first worker. Predict when its Pods will disappear from the endpoint list."
+    },
+    {
+      "rule": "recovery",
+      "title": "Recover three replicas on worker-02",
+      "instruction": "Step through detection and eviction. Watch replacements compete for capacity."
+    },
+    {
+      "rule": "verified",
+      "title": "Verify a new request after recovery",
+      "instruction": "Send a new request to the Service and check which worker handled it.",
+      "command": "curl http://web"
+    }
+  ]
+}

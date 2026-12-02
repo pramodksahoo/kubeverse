@@ -221,3 +221,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# KubeVerse development output
+node_modules/
+test-results/
+playwright-report/
+*.tsbuildinfo

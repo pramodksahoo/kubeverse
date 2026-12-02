@@ -1,0 +1,129 @@
+{
+  "id": "living-cluster",
+  "version": "1.0.0",
+  "world": "kubernetes",
+  "difficulty": "beginner",
+  "title": "Bring a living cluster to life",
+  "seed": 42,
+  "profile": "kubernetes-mvp-proposed",
+  "nodes": [
+    {
+      "name": "worker-01",
+      "cpuMilli": 2000,
+      "memoryMi": 2048
+    },
+    {
+      "name": "worker-02",
+      "cpuMilli": 2000,
+      "memoryMi": 2048
+    }
+  ],
+  "files": {
+    "/workspace/deployment.yaml": "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: web\n  namespace: default\nspec:\n  replicas: 3\n  selector:\n    matchLabels:\n      app: web\n  template:\n    metadata:\n      labels:\n        app: web\n    spec:\n      containers:\n        - name: nginx\n          image: nginx:1.27\n          ports:\n            - containerPort: 80\n          resources:\n            requests:\n              cpu: 200m\n              memory: 128Mi\n"
+  },
+  "steps": [
+    {
+      "id": "inspect",
+      "instruction": "Inspect the two worker islands and their capacity.",
+      "command": "kubectl get nodes"
+    },
+    {
+      "id": "create",
+      "instruction": "Deploy three replicas of the demo web application.",
+      "prediction": "Will Pods be Ready immediately after the API accepts the Deployment?",
+      "command": "kubectl create deployment web --image=nginx:1.27 --replicas=3",
+      "event": "DeploymentReconciled"
+    },
+    {
+      "id": "observe",
+      "instruction": "Step through the scheduling, image pull and readiness events.",
+      "action": "advance",
+      "event": "ReadinessChanged"
+    },
+    {
+      "id": "expose",
+      "instruction": "Expose the Deployment using a Service.",
+      "command": "kubectl expose deployment web --port=80 --target-port=80",
+      "event": "EndpointsChanged"
+    },
+    {
+      "id": "trace",
+      "instruction": "Trace a simulated request to a ready backend.",
+      "command": "curl http://web",
+      "event": "PacketDelivered"
+    },
+    {
+      "id": "fail",
+      "instruction": "Disconnect worker-01. Observe lost traffic before detection and replacement.",
+      "prediction": "Will a Pod move instantly, or must controllers create replacements?",
+      "action": "inject-node-failure",
+      "event": "NodeDisconnected"
+    },
+    {
+      "id": "recover",
+      "instruction": "Advance logical time until eligible replacement Pods become ready. Inspect worker-02 capacity.",
+      "action": "advance",
+      "event": "PodReplaced"
+    },
+    {
+      "id": "verify",
+      "instruction": "Verify three Ready replicas and restored traffic.",
+      "command": "kubectl get pods -o wide"
+    },
+    {
+      "id": "verify-traffic",
+      "instruction": "Send another virtual request after recovery to confirm reachability.",
+      "command": "curl http://web",
+      "event": "PacketDelivered"
+    },
+    {
+      "id": "replay",
+      "instruction": "Rewind and replay the failure. Compare outcomes with lower remaining capacity in the extended sandbox.",
+      "action": "rewind"
+    }
+  ],
+  "objectives": [
+    {
+      "id": "deployment",
+      "description": "Deployment web exists in default namespace",
+      "points": 20,
+      "rule": {
+        "type": "resourceExists",
+        "target": "default/deployment/web"
+      }
+    },
+    {
+      "id": "node-fault",
+      "description": "Observe worker-01 disconnected",
+      "points": 20,
+      "rule": {
+        "type": "nodeDisconnected",
+        "target": "worker-01"
+      }
+    },
+    {
+      "id": "ready",
+      "description": "Three ready replicas after the fault",
+      "points": 40,
+      "rule": {
+        "type": "readyReplicas",
+        "target": "default/deployment/web",
+        "equals": 3
+      }
+    },
+    {
+      "id": "traffic",
+      "description": "Verify successful virtual service request after recovery",
+      "points": 20,
+      "rule": {
+        "type": "requestSucceeded",
+        "target": "default/service/web"
+      }
+    }
+  ],
+  "references": [
+    "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+    "https://kubernetes.io/docs/concepts/services-networking/service/",
+    "https://kubernetes.io/docs/concepts/architecture/nodes/"
+  ]
+}

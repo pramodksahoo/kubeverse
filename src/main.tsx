@@ -1,0 +1,12 @@
+import {useState} from 'react'
+import {createRoot} from 'react-dom/client'
+import {HashRouter,Link,NavLink,Route,Routes} from 'react-router-dom'
+import {BookOpen,Compass,Monitor,Sun,Moon,Trophy,X} from 'lucide-react'
+import Atlas,{Missions,mission,sandbox,scaleMission,packetMission} from './ui/Atlas'
+import Stage from './ui/Stage'
+import Exam from './ui/Exam'
+import {resetSession} from './session'
+import './style.css'
+function App(){const [session,toggle]=useState(false),[light,theme]=useState(false)
+ return <div className={'app'+(light?' light':'')}><header><div className="header-inner"><Link className="brand" to="/"><img src={import.meta.env.BASE_URL+'mark.svg'} alt=""/>KubeVerse</Link><nav aria-label="Main"><NavLink end to="/"><Compass/> World atlas</NavLink><NavLink to="/missions"><BookOpen/> Missions</NavLink><NavLink to="/practice"><Trophy/> Practice arena</NavLink></nav><div className="header-tools"><button className="session-btn" aria-expanded={session} onClick={()=>toggle(!session)}><i/> Tab session</button><button aria-label={light?'Use dark theme':'Use light theme'} className="theme" onClick={()=>theme(!light)}>{light?<Moon/>:<Sun/>}</button></div></div></header>{session&&<section className="session panel"><button onClick={()=>toggle(false)} aria-label="Close session information"><X size={15}/></button><h2>Tab session</h2><p>Refresh resumes your work. A duplicate or restored tab can copy progress. Closing a tab normally ends its session. Use only virtual commands and sample data.</p><button onClick={()=>confirm('Erase all KubeVerse progress in this tab?')&&resetSession()}>Reset session</button></section>}<Routes><Route path="/" element={<Atlas/>}/><Route path="/missions" element={<Missions/>}/><Route path="/world/kubernetes" element={<Missions/>}/><Route path={mission} element={<Stage key="mission" mode="mission"/>}/><Route path={packetMission} element={<Stage key="packet-patrol" mode="packet-patrol"/>}/><Route path={scaleMission} element={<Stage key="scale-out" mode="scale-out"/>}/><Route path={sandbox} element={<Stage key="sandbox" mode="sandbox"/>}/><Route path="/practice" element={<Exam/>}/><Route path="*" element={<main className="page"><h1>Unknown location</h1><Link to="/">Return to world atlas</Link></main>}/></Routes><footer><span><img src={import.meta.env.BASE_URL+'mark.svg'} alt=""/> KubeVerse</span><span><Monitor size={14}/> Browser-based simulation</span></footer></div>}
+createRoot(document.getElementById('root')!).render(<HashRouter><App/></HashRouter>)

@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "KubeVerse starter scenario contract",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "version", "world", "difficulty", "title", "seed", "profile", "nodes", "steps", "objectives", "references"],
+  "properties": {
+    "id": {"type":"string","pattern":"^[a-z0-9-]+$"},
+    "version": {"type":"string","pattern":"^[0-9]+\\.[0-9]+\\.[0-9]+$"},
+    "world": {"enum":["kubernetes","argocd","helm","integrated"]},
+    "difficulty": {"enum":["beginner","intermediate","advanced"]},
+    "title": {"type":"string","minLength":1},
+    "seed": {"type":"integer","minimum":0},
+    "profile": {"type":"string","minLength":1},
+    "nodes": {"type":"array","minItems":1,"maxItems":20,"items":{"type":"object","additionalProperties":false,"required":["name","cpuMilli","memoryMi"],"properties":{"name":{"type":"string"},"cpuMilli":{"type":"integer","minimum":1},"memoryMi":{"type":"integer","minimum":1}}}},
+    "files": {"type":"object","additionalProperties":{"type":"string","maxLength":65536}},
+    "steps": {"type":"array","minItems":1,"items":{"type":"object","additionalProperties":false,"required":["id","instruction"],"properties":{"id":{"type":"string"},"instruction":{"type":"string"},"prediction":{"type":"string"},"command":{"type":"string"},"event":{"type":"string"},"action":{"enum":["advance","inject-node-failure","inspect","rewind"]}}}},
+    "objectives": {"type":"array","minItems":1,"items":{"type":"object","additionalProperties":false,"required":["id","description","points","rule"],"properties":{"id":{"type":"string"},"description":{"type":"string"},"points":{"type":"integer","minimum":1,"maximum":100},"rule":{"type":"object","additionalProperties":false,"required":["type","target"],"properties":{"type":{"enum":["resourceExists","readyReplicas","requestSucceeded","nodeDisconnected"]},"target":{"type":"string"},"equals":{"type":"integer","minimum":0}}}}}},
+    "references": {"type":"array","minItems":1,"items":{"type":"string","format":"uri"}}
+  }
+}

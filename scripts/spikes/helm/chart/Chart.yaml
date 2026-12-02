@@ -1,0 +1,4 @@
+apiVersion: v2
+name: beacon
+description: KubeVerse local render fixture
+version: 0.1.0
