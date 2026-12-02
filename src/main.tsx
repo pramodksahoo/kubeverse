@@ -1,12 +1,47 @@
-import {useState} from 'react'
-import {createRoot} from 'react-dom/client'
-import {HashRouter,Link,NavLink,Route,Routes} from 'react-router-dom'
-import {BookOpen,Compass,Monitor,Sun,Moon,Trophy,X} from 'lucide-react'
-import Atlas,{Missions,mission,sandbox,scaleMission,packetMission} from './ui/Atlas'
-import Stage from './ui/Stage'
+import { useState } from 'react'
+import { createRoot } from 'react-dom/client'
+import { HashRouter, Link, NavLink, Route, Routes } from 'react-router-dom'
+import { BookOpen, Compass, Moon, Sun, Trophy, X } from 'lucide-react'
+import Atlas, { MissionIndex, WorldIndex } from './ui/Atlas'
+import { StageRoute } from './ui/Stage'
 import Exam from './ui/Exam'
-import {resetSession} from './session'
+import { resetSession } from './session'
+import { setPrefs, usePrefs } from './ui/prefs'
 import './style.css'
-function App(){const [session,toggle]=useState(false),[light,theme]=useState(false)
- return <div className={'app'+(light?' light':'')}><header><div className="header-inner"><Link className="brand" to="/"><img src={import.meta.env.BASE_URL+'mark.svg'} alt=""/>KubeVerse</Link><nav aria-label="Main"><NavLink end to="/"><Compass/> World atlas</NavLink><NavLink to="/missions"><BookOpen/> Missions</NavLink><NavLink to="/practice"><Trophy/> Practice arena</NavLink></nav><div className="header-tools"><button className="session-btn" aria-expanded={session} onClick={()=>toggle(!session)}><i/> Tab session</button><button aria-label={light?'Use dark theme':'Use light theme'} className="theme" onClick={()=>theme(!light)}>{light?<Moon/>:<Sun/>}</button></div></div></header>{session&&<section className="session panel"><button onClick={()=>toggle(false)} aria-label="Close session information"><X size={15}/></button><h2>Tab session</h2><p>Refresh resumes your work. A duplicate or restored tab can copy progress. Closing a tab normally ends its session. Use only virtual commands and sample data.</p><button onClick={()=>confirm('Erase all KubeVerse progress in this tab?')&&resetSession()}>Reset session</button></section>}<Routes><Route path="/" element={<Atlas/>}/><Route path="/missions" element={<Missions/>}/><Route path="/world/kubernetes" element={<Missions/>}/><Route path={mission} element={<Stage key="mission" mode="mission"/>}/><Route path={packetMission} element={<Stage key="packet-patrol" mode="packet-patrol"/>}/><Route path={scaleMission} element={<Stage key="scale-out" mode="scale-out"/>}/><Route path={sandbox} element={<Stage key="sandbox" mode="sandbox"/>}/><Route path="/practice" element={<Exam/>}/><Route path="*" element={<main className="page"><h1>Unknown location</h1><Link to="/">Return to world atlas</Link></main>}/></Routes><footer><span><img src={import.meta.env.BASE_URL+'mark.svg'} alt=""/> KubeVerse</span><span><Monitor size={14}/> Browser-based simulation</span></footer></div>}
-createRoot(document.getElementById('root')!).render(<HashRouter><App/></HashRouter>)
+
+function App() {
+  const [session, toggle] = useState(false)
+  const { light, reduced } = usePrefs()
+  return <div className={'app' + (light ? ' light' : '') + (reduced ? ' reduced' : '')}>
+    <a className="skip" href="#main" onClick={e => { e.preventDefault(); document.getElementById('main')?.focus() }}>Skip to content</a>
+    <header><div className="header-inner">
+      <Link className="brand" to="/"><img src={import.meta.env.BASE_URL + 'mark.svg'} alt="" />KubeVerse</Link>
+      <nav aria-label="Main">
+        <NavLink end to="/"><Compass aria-hidden="true" /> Atlas</NavLink>
+        <NavLink to="/missions"><BookOpen aria-hidden="true" /> Missions</NavLink>
+        <NavLink to="/practice"><Trophy aria-hidden="true" /> Practice</NavLink>
+      </nav>
+      <div className="header-tools">
+        <label className="toggle"><input type="checkbox" checked={reduced} onChange={e => setPrefs({ reduced: e.target.checked })} /> Reduce motion</label>
+        <button className="session-btn" aria-expanded={session} onClick={() => toggle(!session)}><i aria-hidden="true" /> Tab session</button>
+        <button aria-label={light ? 'Use dark theme' : 'Use light theme'} className="ghost" onClick={() => setPrefs({ light: !light })}>{light ? <Moon size={17} /> : <Sun size={17} />}</button>
+      </div>
+    </div></header>
+    {session && <section className="session-panel" aria-label="Tab session">
+      <button className="ghost" onClick={() => toggle(false)} aria-label="Close session information"><X size={15} /></button>
+      <h2>Tab session</h2>
+      <p>Progress is a replayable journal of operations saved in this tab's sessionStorage. Refreshing resumes; closing the tab ends the session. A duplicated tab copies progress and then diverges. Nothing is sent to a server.</p>
+      <button className="danger" onClick={() => confirm('Erase all KubeVerse progress in this tab?') && resetSession()}>Reset session</button>
+    </section>}
+    <Routes>
+      <Route path="/" element={<Atlas />} />
+      <Route path="/missions" element={<MissionIndex />} />
+      <Route path="/world/:world" element={<WorldIndex />} />
+      <Route path="/mission/:id" element={<StageRoute />} />
+      <Route path="/practice" element={<Exam />} />
+      <Route path="*" element={<main className="page" id="main"><h1>Unknown location</h1><Link to="/">Return to the atlas</Link></main>} />
+    </Routes>
+  </div>
+}
+
+createRoot(document.getElementById('root')!).render(<HashRouter><App /></HashRouter>)

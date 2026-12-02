@@ -1,41 +1,59 @@
-# Local preview checkpoint · 2 December 2026
+# Implementation status
 
-The static Kubernetes City preview runs under `/kubeverse/` on the existing master branch. The checkout already contained the specification kit and much of the flagship implementation. The MIT license remains in place. The atlas exposes three missions, a sandbox and one untimed practice item.
+## Phase
+
+This is a local, playable checkpoint with all three worlds and 12 missions. It is not published; the owner controls push and the Pages settings.
 
 ## Demonstrated behavior
 
-- **Living cluster** accepts CLI creation or the saved Deployment manifest. The worker reconciles the ReplicaSet and Pods, schedules by capacity, checks readiness, populates backends and serves virtual requests. Disconnecting worker-01 interrupts traffic to its Pods before the control plane detects the loss. Replacement depends on surviving capacity. The timeline can seek and branch. [Recovered world](../tests/e2e/screenshots/chromium-recovered.png)
-- **Scale the web tier** starts with a running single-replica Service. Scale to four using the virtual CLI or YAML, advance the clock and verify traffic. The lab stores its own journal. Seek, reset and reload rebuild from the same running cluster. [Mobile completion](../tests/e2e/screenshots/mobile-scale-out.png)
-- **Packet patrol** sends modeled requests through a two-backend Service. Learners reach both workers, disconnect one, and verify a successful request after detection. Each request records the actual chosen Pod, worker and result. A dashed route runs to the selected Pod on the isometric map. Both renderers show the request path below the scene. Reduced-motion mode keeps a static path. [Desktop](../tests/e2e/screenshots/chromium-packet-patrol.png) · [Mobile](../tests/e2e/screenshots/mobile-packet-patrol.png)
-- **Automatic reconciliation** advances bounded worker ticks while the model can progress. Desired, created and ready counts update independently. A read command takes a snapshot. Explicit pause, step and seek remain available, and an unschedulable Pod can remain Pending without consuming idle journal entries.
-- **Rendering and access** include worker inspection by keyboard, an isometric view, optional 3D and fallback on context loss. Visible worker status is included in each island's accessible name. The terminal fits its columns to the drawer. [Atlas](../tests/e2e/screenshots/chromium-entry.png) · [3D scene](../tests/e2e/screenshots/chromium-mission-3d.png)
-- **Practice** scores a single readiness question, saves the result in the tab session and supports retry. [Practice result](../tests/e2e/screenshots/chromium-practice.png)
+- **Engine:** a single deterministic Web Worker owns world state (protocol v2). Every mutation is a typed operation in a bounded journal (2000 ops, about 500 KB). State is rebuilt by replay, and an FNV state hash makes replay equality visible. The worker models Deployments, ReplicaSets, Pods, scheduling, readiness, Services, EndpointSlices, node faults, Git, Argo CD and Helm.
+- **Kubernetes City (SVG):**
+  - The control-plane hall, worker islands and Pod buildings with phase and readiness.
+  - Service roads and packet traces built from the recorded hops.
+  - An X-ray layer that shows node heartbeat, Pod IPs, container state and Service ClusterIP:port→targetPort.
+  - An optional 3D node-level view with a WebGL fallback.
+- **GitOps Railway:** Git commits and the remote, the repo server, the Argo CD comparison with Synced/OutOfSync/Unknown status and separate health, sync waves, self-heal, and prune as an explicit opt-in.
+- **Helm Factory:** values streams with precedence and provenance, chart templates, rendered manifests and release revisions with rollback.
+- **Stage:**
+  - A canvas-first layout with a mission card (narrative, sequential objectives, predictions).
+  - Event-linked camera focus and an inspector that shows the equivalent `kubectl describe` view.
+  - A shared resource table.
+  - A timeline with play, pause, step, seek and rewind, and confirmation before branching.
+  - Fault injection and a what-if comparison that runs in a separate worker frame.
+  - Terminal and editor drawers.
+- **Missions:** 12 across the City (5), Railway (3), Factory (2) and Integrated (2, including the Sandbox). Each one has a walkthrough unit test.
+- **Practice:** an untimed, locally scored assessment that is saved in the tab session.
+- **Session:** `sessionStorage` key `kubeverse:v2:session`. Missions resume after a refresh. Blocked storage is reported with a warning, and corrupt records are preserved rather than overwritten.
+- **Access:** keyboard selection, readable labels, reduced motion, mobile mission mode with a fixed timeline and dock, and axe-clean atlas, mission and practice pages.
 
-## Decisions
+## Decisions (ADRs)
 
-1. Serve the production build at the project base using hash routes. Worker and lazy chunks are local static files. User preview uses port 4174 so Playwright can own port 4173.
-2. Use a worker-owned command journal with bounded entries and deterministic state reconstruction. Identify the initial scenario separately for each journal. Existing mission and sandbox records keep their former initial state.
-3. Use the SVG city as the default. Load WebGL, the terminal and the editor on demand. The current 3D view depicts workers and assigned Pods. The resource drawer remains available in both views.
-4. Keep physical connectivity separate from the control plane's last observation. The trace records the chosen backend, tick, worker and request result. Disconnected endpoints can still be advertised until detection.
-5. Use the constrained Helm rendering proof for the fixture. The experiment and native client profile are described in [SPIKES.md](SPIKES.md).
+1. **Terminal:** a DOM log instead of xterm.js. It is lighter, accessible and searchable, and the worker formats all output anyway.
+2. **Worlds:** rendered with SVG by default, so every core mission works without WebGL. 3D is optional and lazy-loaded.
+3. **Typed commands:** all actions are typed commands to one worker, and the UI only projects worker snapshots. What-if runs on a cloned frame and never touches the live journal.
+4. **Session v2:** a new key and schema. A v1 record cannot be replayed, so it is removed with a visible warning and a fresh session starts.
+5. **Editor:** CodeMirror, lazy-loaded. Missions are validated with Zod, and ajv and ajv-formats were removed.
+6. **Codex conversion:** AGENTS.md and CODEX_MASTER_PROMPT.md were merged into `.github/copilot-instructions.md` and `docs/PRODUCT_BRIEF.md`, and the original files were deleted.
 
-## Verification
+## Verification (actual output)
 
-| Command | Local result |
+| Command | Result |
 |---|---|
-| npm ci | 200 packages installed using Node 24.23.0 and npm 11.21.3 |
-| npm run lint · npm run typecheck | Both passed |
-| npm test | 20 unit tests passed, including deterministic replay, delayed detection, failed requests and capacity-limited recovery |
-| npm run validate:content | 5 tests passed, including alternate scaling solutions and initial-state replay |
-| npm run build | Passed. 2.3 MiB dist on disk. Main entry 135.76 kB gzip. Optional 3D chunk 243.34 kB gzip triggers Vite's uncompressed size advisory. Bundled license report included. |
-| npm run test:e2e | 49 passed, 3 skipped in 45.2 s. Chromium, Firefox, WebKit and iPhone emulation. Only Chromium runs the deliberate WebGL context-loss test. |
-| Native fixtures | Both the client-only kubectl Deployment fixture and Helm render comparison passed. Five malformed or unsupported Helm expressions rejected. |
-| Browser benchmark | Chromium 159.0.8154.6 on loopback at 10 Mbps and 100 ms latency. Earlier two-mission build, ten fresh contexts. Shell heading plus two frames median 417 ms, P95 452 ms. |
+| `npm run lint` · `npm run typecheck` | pass |
+| `npm test` | 24 passed (12 mission walkthroughs plus 12 engine tests) |
+| `npm run validate:content` | 14 passed |
+| `npm run build` | pass. 2.3 MB `dist`. Gzipped sizes: main 198 kB, editor 139 kB, optional 3D 243 kB. Harmless "use client" directive warnings from react-router and lucide. |
+| `npm run test:e2e` | 68 passed (Chromium, Firefox, WebKit, iPhone 13) |
 
-Full-resolution screenshots are under `tests/e2e/screenshots/`. Desktop and mobile inspection prompted a responsive atlas grid and terminal wrapping. Automated accessibility coverage currently checks the entry screen. The browser suite covers refresh, independent tabs, blocked/corrupt storage, alternate sandbox creation, keyboard selection, branching, local asset requests and mission completion.
+## Limitations
 
-## Remaining roadmap
+- The model is a teaching subset. Detection and eviction use fixed ticks, and only four images are available.
+- The Helm template language is a subset (no `include`, `tpl` or `toYaml`). The Argo CD model has one source per Application and no ApplicationSets.
+- No `drain`, `exec`, `patch`, `edit` or kubectl contexts. Unsupported commands fail explicitly.
+- The 3D view is node-level only. Packet animation in 3D is not implemented.
+- The curriculum is far smaller than the PRD's 130-lesson target. There are no timed, multi-task exams and no human usability study yet.
+- The cold-start benchmark in `tests/e2e/measure.mjs` was not re-run for this build.
 
-Foundation and flagship have a playable local checkpoint. Phase 2 has scaling and Service routing labs. The next flagship work includes a visible replay hash and comparison, richer packet and controller visualization, command latency and sustained frame-rate measurements, and accessibility review beyond the entry screen. The node-failure model uses fixed teaching ticks and one available container image. The supported command matrix is in [CLI_SPEC.md](CLI_SPEC.md).
+## Next
 
-Further Kubernetes missions, rollout/configuration/networking/storage models and their conformance fixtures remain open. GitOps Railway, Helm Factory, integrated missions, timed multi-task assessments, the release curriculum counts and human usability gates remain pending. Public Pages publication requires owner authorization.
+Add more City missions (ConfigMaps, probes, storage, NetworkPolicy), timed assessments, 3D packet traces, a native conformance fixture for each mission, and Pages publication once the owner approves it.

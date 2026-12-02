@@ -1,139 +1,137 @@
-import { expect, test, type Page } from '@playwright/test';
-import { capture, mission } from './support';
+import { expect, test } from '@playwright/test';
+import { capture, command, drawer, mission, open, step } from './support';
 
-async function command(page: Page, value: string) {
-  const input = page.getByRole('textbox', { name: /command/i });
-  if (!await input.isVisible()) await page.getByRole('button', { name: /terminal/i }).first().click();
-  await input.fill(value);
-  await input.press('Enter');
-  await expect(input).toHaveValue('');
-}
-
-async function advance(page: Page, count: number) {
-  const step = page.getByRole('button', { name: /step/i }).first();
-  for (let i = 0; i < count; i++) await step.click();
-}
-
-test('deploy, recover the web service and resume the same cluster', async ({ page }, info) => {
-  await page.goto(mission);
-  page.on('dialog', dialog => dialog.accept());
+test('living cluster: deploy, break a worker, recover and resume after reload', async ({ page }, info) => {
+  await open(page, mission);
   await command(page, 'kubectl get nodes');
   await command(page, 'kubectl create deployment web --image=nginx:1.27 --replicas=3');
-  await command(page, 'kubectl expose deployment web --port=80 --target-port=80');
-  await advance(page, 5);
+  await step(page, 6);
+  await command(page, 'kubectl expose deployment web --port=80');
   await command(page, 'curl http://web');
-  await expect(page.getByRole('log')).toContainText(/200/);
+  const log = page.getByRole('log', { name: 'Terminal transcript' });
+  await expect(log).toContainText('HTTP/1.1 200 OK');
   await capture(page, info, 'ready');
-  await page.getByRole('button', { name: /disconnect|inject fault/i }).first().click();
-  await expect(page.getByText(/offline/i).first()).toBeVisible();
-  await capture(page, info, 'fault');
-  await advance(page, 8);
+  await drawer(page, 'Faults');
+  await page.getByRole('button', { name: 'Inject' }).click();
+  await expect(page.getByText('active', { exact: true })).toBeVisible();
+  await step(page, 2);
+  await command(page, 'kubectl get nodes');
+  await expect(log).toContainText(/worker-01\s+NotReady/);
+  await step(page, 6);
   await command(page, 'curl http://web');
-  await expect(page.getByText(/mission complete|6\s*\/\s*6/i).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Mission complete' })).toBeVisible();
+  await expect(page.getByText('8/8 objectives')).toBeVisible();
   await capture(page, info, 'recovered');
+  const hash = await page.getByText(/state #[0-9a-f]{8}/).textContent();
   await page.reload();
-  await expect(page.getByText(/mission complete|6\s*\/\s*6/i).first()).toBeVisible();
-  await page.goto('./');
-  await page.goto(mission);
-  await expect(page.getByText(/mission complete|6\s*\/\s*6/i).first()).toBeVisible();
+  await expect(page.getByText('8/8 objectives')).toBeVisible();
+  await expect(page.getByText(/state #[0-9a-f]{8}/)).toHaveText(hash!);
 });
 
-test('practice grade is retained on reload and a retry starts fresh', async ({ page }, info) => {
-  page.on('dialog', dialog => dialog.accept());
-  await page.goto('#/practice');
-  await page.getByRole('radio', { name: 'Only the ready Pod' }).check();
-  await page.getByRole('button', { name: 'Submit answer' }).click();
-  await expect(page.getByRole('heading', { name: /100%/ })).toBeVisible();
-  await capture(page, info, 'practice');
-  await page.reload();
-  await expect(page.getByRole('heading', { name: /100%/ })).toBeVisible();
-  await page.getByRole('button', { name: /retry practice/i }).click();
-  await expect(page.getByRole('button', { name: 'Submit answer' })).toBeDisabled();
-  await page.getByRole('radio', { name: 'All three running Pods' }).check();
-  await page.getByRole('button', { name: 'Submit answer' }).click();
-  await expect(page.getByRole('heading', { name: /^score.*\b0%$/i })).toBeVisible();
+test('alternate valid command satisfies the same objective', async ({ page }) => {
+  await open(page, mission);
+  await command(page, 'kubectl get nodes');
+  await command(page, 'kubectl apply -f deployment.yaml');
+  await step(page, 6);
+  await expect(page.getByText('2/8 objectives')).toBeVisible();
+  await command(page, 'kubectl apply -f service.yaml');
+  await expect(page.getByText('3/8 objectives')).toBeVisible();
 });
 
-test('saved YAML can create a workload in an independent sandbox', async ({ page, context }) => {
-  await page.goto('#/world/kubernetes/sandbox');
-  await page.getByRole('button', { name: /files|editor/i }).first().click();
-  await expect(page.getByLabel('Deployment YAML')).toBeVisible();
-  await page.getByRole('button', { name: 'Apply saved file' }).click();
-  await command(page, 'kubectl get deploy');
-  await expect(page.getByRole('log')).toContainText(/web/);
-  const fresh = await context.newPage();
-  await fresh.goto('#/world/kubernetes/sandbox');
-  await command(fresh, 'kubectl get deploy');
-  await expect(fresh.getByRole('log')).toContainText(/NAME/);
-  await expect(fresh.getByRole('log')).not.toContainText(/\bweb\b/);
-  await page.goto(mission);
-  await command(page, 'kubectl get deploy');
-  await expect(page.getByRole('log')).not.toContainText(/\bweb\b/);
+test('unsupported commands fail explicitly and change nothing', async ({ page }) => {
+  await open(page, mission);
+  const state = async () => (await page.getByText(/state #[0-9a-f]{8}/).textContent())!.match(/#[0-9a-f]{8}/)![0];
+  const before = await state();
+  await command(page, 'rm -rf /');
+  await expect(page.getByRole('log', { name: 'Terminal transcript' })).toContainText(/not (available|supported)|unknown command|command not found/i);
+  expect(await state()).toBe(before);
 });
 
-test('rewinding before deployment branches after confirmation', async ({ page }) => {
-  await page.goto(mission);
+test('rewinding and acting asks before discarding later operations', async ({ page }) => {
+  await open(page, mission);
   await command(page, 'kubectl create deployment web --image=nginx:1.27 --replicas=3');
-  await expect(page.getByRole('log')).toContainText('created');
-  const timeline = page.getByRole('slider', { name: 'Timeline' });
+  const timeline = page.getByRole('slider', { name: 'Timeline position (operations)' });
   await timeline.focus();
   await page.keyboard.press('Home');
   await expect(timeline).toHaveValue('0');
-  page.once('dialog', dialog => dialog.dismiss());
-  await advance(page, 1);
-  await expect(timeline).toHaveValue('0');
-  page.once('dialog', dialog => dialog.accept());
-  await advance(page, 1);
+  page.once('dialog', d => d.dismiss());
+  await page.getByRole('button', { name: 'Step tick' }).click();
+  await expect(timeline).toHaveAttribute('max', '1');
+  page.once('dialog', d => d.accept());
+  await page.getByRole('button', { name: 'Step tick' }).click();
+  await expect(timeline).toHaveValue('1');
   await command(page, 'kubectl get deploy');
-  const log = page.getByRole('log');
-  await expect(log).toContainText('NAME');
-  await expect(log).not.toContainText(/web|created/);
+  await expect(page.getByRole('log', { name: 'Terminal transcript' })).toContainText('No resources found');
 });
 
-test('scale lab reconciles four replicas and restores its independent timeline', async ({page},info)=>{
-  await page.goto('#/missions')
-  await page.getByRole('link',{name:/Scale the web tier/}).click()
-  await command(page,'kubectl scale deployment web --replicas=4')
-  await expect(page.getByText('1/3 objectives')).toBeVisible()
-  await advance(page,4)
-  await command(page,'curl http://web')
-  await expect(page.getByRole('heading',{name:'Mission complete'})).toBeVisible()
-  await page.getByRole('button',{name:'Trace',exact:true}).click()
-  await expect(page.locator('.trace')).toContainText(/web-rs-\d+ on worker-0[12] · HTTP 200 OK/)
-  await capture(page,info,'scale-out')
-  await page.reload()
-  await expect(page.getByText('3/3 objectives')).toBeVisible()
-  await page.goto(mission)
-  await expect(page.getByText('0/6 objectives')).toBeVisible()
-})
+test('what-if compares a branch without touching the live world', async ({ page }) => {
+  await open(page, '#/mission/scale-out');
+  const before = await page.getByText(/state #[0-9a-f]{8}/).textContent();
+  await drawer(page, 'What-if');
+  await page.getByRole('textbox', { name: /commands/i }).fill('kubectl scale deployment web --replicas=5');
+  await page.getByRole('button', { name: 'Compare branches' }).click();
+  const table = page.getByRole('table');
+  await expect(table).toContainText(/difference/);
+  await expect(table.locator('tr.changed').first()).toBeVisible();
+  await expect(page.getByText(/state #[0-9a-f]{8}/)).toHaveText(before!);
+});
 
-test('scaling reconciles automatically and get pod eventually lists the fourth ready replica',async({page})=>{
-  await page.goto('#/world/kubernetes/mission/scale-out')
-  await command(page,'kubectl get pod')
-  await expect(page.getByRole('log')).toContainText('web-rs-1')
-  await command(page,'kubectl scale deployment web --replicas=4')
-  await expect(page.getByText('4 desired · 4 created · 4 ready')).toBeVisible({timeout:10000})
-  await command(page,'kubectl get pod')
-  await expect(page.getByRole('log')).toContainText(/web-rs-4\s+1\/1\s+Running/)
-})
+test('editor saves a file into the virtual workspace and kubectl applies it', async ({ page }) => {
+  await open(page, '#/mission/sandbox');
+  await drawer(page, 'Files');
+  await page.getByRole('combobox', { name: 'File' }).selectOption('/workspace/deployment.yaml');
+  const editor = page.getByRole('textbox', { name: /Editing .*deployment\.yaml/ });
+  await editor.click();
+  await page.keyboard.press('ControlOrMeta+End');
+  await page.keyboard.type('\n# edited in KubeVerse');
+  await page.getByRole('button', { name: 'Save file' }).click();
+  await page.getByRole('button', { name: 'Apply with kubectl' }).click();
+  const input = page.getByRole('textbox', { name: 'Command' });
+  await expect(input).toHaveValue('kubectl apply -f deployment.yaml');
+  await input.press('Enter');
+  await expect(page.getByRole('log', { name: 'Terminal transcript' })).toContainText(/deployment\.apps\/web (created|configured)/);
+  await command(page, 'cat deployment.yaml');
+  await expect(page.getByRole('log', { name: 'Terminal transcript' })).toContainText('# edited in KubeVerse');
+});
 
-test('packet patrol traces real requests and avoids the detected failed worker',async({page},info)=>{
-  await page.goto('#/world/kubernetes/mission/packet-patrol')
-  await page.getByRole('button',{name:'Pause',exact:true}).click()
-  const probe=page.getByRole('button',{name:'Send packet'})
-  await probe.click()
-  await expect(page.getByRole('img',{name:/Last packet to web-rs-1 on worker-01: delivered/})).toBeVisible()
-  await command(page,'curl http://web')
-  await expect(page.getByRole('img',{name:/web-rs-2 on worker-02: delivered/})).toBeVisible()
-  page.once('dialog',d=>d.accept())
-  await page.getByRole('button',{name:/Disconnect worker-01/}).click()
-  await probe.click()
-  await expect(page.getByRole('img',{name:/web-rs-1 on worker-01: worker offline/})).toBeVisible()
-  await advance(page,2)
-  await probe.click()
-  await expect(page.getByRole('heading',{name:'Mission complete'})).toBeVisible()
-  await expect(page.getByRole('img',{name:/web-rs-2 on worker-02: delivered/})).toBeVisible()
-  await capture(page,info,'packet-patrol')
-  await page.reload()
-  await expect(page.getByText('3/3 objectives')).toBeVisible()
-})
+test('gitops railway reports drift and self-heal reverts it', async ({ page }, info) => {
+  await open(page, '#/mission/drift-self-heal');
+  await command(page, 'kubectl scale deployment web --replicas=5');
+  await step(page, 1);
+  const map = page.getByRole('group', { name: 'GitOps Railway map' });
+  await expect(map.getByText('OutOfSync')).toBeVisible();
+  await command(page, 'argocd app set shop --self-heal');
+  await step(page, 8);
+  await expect(map.getByText('Synced').first()).toBeVisible();
+  await command(page, 'kubectl get deploy web');
+  await expect(page.getByRole('log', { name: 'Terminal transcript' })).toContainText(/web\s+2\/2/);
+  await capture(page, info, 'railway');
+});
+
+test('helm factory shows value provenance from a real render', async ({ page }, info) => {
+  await open(page, '#/mission/render-values');
+  await command(page, 'helm template web charts/web -f values-prod.yaml --set image.tag=1.28');
+  const map = page.getByRole('group', { name: 'Helm Factory map' });
+  await expect(map.getByText(/image\.tag = 1\.28/)).toBeVisible();
+  await capture(page, info, 'factory');
+});
+
+test('practice grade is retained on reload and retry starts fresh', async ({ page }, info) => {
+  await page.goto('#/practice');
+  const submit = page.getByRole('button', { name: /Submit for grading/ });
+  await page.getByRole('radio', { name: 'Only the Ready Pod' }).check();
+  await expect(submit).toBeDisabled();
+  for (const group of await page.locator('fieldset.question').all()) {
+    const inputs = group.locator('input');
+    if (!await group.locator('input:checked').count()) await inputs.first().check();
+  }
+  await submit.click();
+  const result = page.getByRole('heading', { name: /^Score: \d+%$/ });
+  await expect(result).toBeVisible();
+  const text = await result.textContent();
+  await capture(page, info, 'practice');
+  await page.reload();
+  await expect(page.getByRole('heading', { name: text! })).toBeVisible();
+  await page.getByRole('button', { name: 'Retry' }).click();
+  await expect(page.getByRole('button', { name: /Submit for grading \(0\// })).toBeDisabled();
+});

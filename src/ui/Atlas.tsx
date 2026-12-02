@@ -1,21 +1,83 @@
-import {useState} from 'react'
-import {Link,useNavigate} from 'react-router-dom'
-import {ArrowUpRight,Box,Compass,Flag,FlaskConical,Layers3,MapPin,Network,Orbit,Play,Search,Timer,Trophy,Waypoints} from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { ArrowUpRight, Compass, Search, Timer, Trophy } from 'lucide-react'
+import { missions, worlds, type Mission, type WorldId } from '../content/catalog'
+import { startFrame } from '../sim/kernel'
+import { getProgress } from '../session'
 import City from '../render/City'
-import {scaleLab,packetLab} from '../content/scenario'
-export const packetMission='/world/kubernetes/mission/'+packetLab.id
-export const scaleMission='/world/kubernetes/mission/'+scaleLab.id
-export const mission='/world/kubernetes/mission/living-cluster'
-export const sandbox='/world/kubernetes/sandbox'
-const routes=[{name:'Living cluster',tag:'GUIDED MISSION',text:'Deploy a workload and restore traffic after a worker outage.',to:mission,icon:Flag,meta:'10 min',className:'green'},{name:scaleLab.title,tag:'SCALING LAB',text:scaleLab.summary,to:scaleMission,icon:Layers3,meta:scaleLab.durationMinutes+' min',className:'green'},{name:packetLab.title,tag:'NETWORKING LAB',text:packetLab.summary,to:packetMission,icon:Network,meta:packetLab.durationMinutes+' min',className:'blue'},{name:'Cluster sandbox',tag:'FREE EXPLORATION',text:'Experiment with replicas, capacity, and failure on your own terms.',to:sandbox,icon:FlaskConical,meta:'Open ended',className:'blue'},{name:'Readiness check',tag:'PRACTICE ASSESSMENT',text:'Test your understanding of how a Service chooses a backend.',to:'/practice',icon:Trophy,meta:'1 question',className:'orange'}]
-export function Operations({filter=''}:{filter?:string}){
-  const visible=routes.filter(c=>(c.name+' '+c.tag+' '+c.text).toLowerCase().includes(filter.toLowerCase()))
-  return <div className="operations">{visible.map(c=><Link to={c.to} className={'op '+c.className} key={c.name}><div className="op-head"><span className="icon-tile"><c.icon size={24}/></span><ArrowUpRight size={18}/></div><small>{c.tag}</small><h3>{c.name}</h3><p>{c.text}</p><span className="op-meta"><Timer size={14}/>{c.meta}</span></Link>)}{!visible.length&&<p>No operations match your search.</p>}</div>
+import Railway from '../render/Railway'
+import Factory from '../render/Factory'
+
+const preview: Record<WorldId, string> = { kubernetes: 'living-cluster', gitops: 'drift-self-heal', helm: 'upgrade-rollback', integrated: 'chart-to-cluster' }
+const noop = () => {}
+
+/** Static previews are the real starting state of a mission, rendered by the same renderer used in play. */
+function Preview({ world }: { world: WorldId }) {
+  const w = useMemo(() => startFrame(preview[world]).world, [world])
+  const p = { selected: '', onSelect: noop, xray: false, trace: false, focus: '', reduced: true }
+  return <div className="preview" aria-hidden="true" inert>
+    {world === 'gitops' ? <Railway world={w} {...p} /> : world === 'helm' ? <Factory world={w} {...p} /> : <City world={w} request={null} {...p} />}
+  </div>
 }
-export default function Atlas(){
-  const nav=useNavigate()
-  return <main className="page"><div className="section-heading"><div><div className="crumb"><Compass size={15}/> EXPLORATION</div><h1>World atlas</h1><p>Explore infrastructure through hands-on simulations.</p></div><span className="atlas-count"><i/> 1 world online</span></div>
-  <section className="hero"><div className="hero-copy"><span className="world-label"><MapPin size={14}/> WORLD 01</span><h2>Kubernetes<br/>City</h2><p>Bring a cluster to life. Schedule Pods across worker islands, route traffic, and recover from failure.</p><Link className="primary" to={mission}><Play size={16} fill="currentColor"/> Enter world</Link></div><div className="atlas-art"><City nodes={[{name:'worker-01',online:true,pods:0},{name:'worker-02',online:true,pods:0}]} service={false} onSelect={name=>nav(mission,{state:{selected:name}})}/></div><div className="hero-foot"><span><Layers3 size={14}/> Kubernetes</span><span><Network size={14}/> 2 worker nodes</span><span><Box size={14}/> Cluster simulation</span></div></section>
-  <div className="subheading"><div><span className="crumb"><Waypoints size={14}/> FIELD OPERATIONS</span><h2>Choose your operation</h2></div><Link to="/missions">Mission index <ArrowUpRight size={15}/></Link></div><Operations/></main>
+
+function progressLabel(m: Mission) {
+  const p = getProgress(m.id)
+  if (!p) return 'Not started'
+  const n = p.filter(Boolean).length
+  return n === p.length ? 'Complete' : n + '/' + p.length + ' objectives'
 }
-export function Missions(){const [filter,set]=useState('');return <main className="page"><div className="section-heading"><div><div className="crumb"><Orbit size={16}/> KUBERNETES CITY</div><h1>Mission index</h1><p>Choose a guided mission, a sandbox, or a practice assessment.</p></div></div><label className="search"><Search size={18}/><input aria-label="Search operations" placeholder="Search operations" value={filter} onChange={e=>set(e.target.value)}/></label><Operations filter={filter}/></main>}
+
+export function MissionCards({ list }: { list: Mission[] }) {
+  if (!list.length) return <p className="muted">No missions match.</p>
+  return <ul className="missions">{list.map(m => <li key={m.id}>
+    <Link to={'/mission/' + m.id} className={'mission ' + m.world}>
+      <div className="op-head"><small>{worlds.find(w => w.id === m.world)!.name.toUpperCase()} · {m.difficulty.toUpperCase()}</small><ArrowUpRight size={16} aria-hidden="true" /></div>
+      <h3>{m.title}</h3>
+      <p>{m.summary}</p>
+      <div className="meta"><span><Timer size={13} aria-hidden="true" /> {m.durationMinutes} min</span><span>{m.steps.length} objectives</span><span className="progress">{progressLabel(m)}</span></div>
+      <div className="concepts">{m.concepts.slice(0, 4).map(c => <span key={c}>{c}</span>)}</div>
+    </Link>
+  </li>)}</ul>
+}
+
+export default function Atlas() {
+  return <main className="page" id="main">
+    <div className="section-heading">
+      <div><div className="crumb"><Compass size={15} aria-hidden="true" /> KUBEVERSE ATLAS</div><h1>Operate a living platform</h1>
+        <p>Three connected worlds run on one deterministic simulation. Every building, train and crate on the map is an object you can inspect, change from the terminal and break on purpose.</p></div>
+    </div>
+    <ul className="worlds">{worlds.map(w => {
+      const list = missions.filter(m => m.world === w.id)
+      return <li key={w.id} className={'world-card ' + w.accent}>
+        <Link to={'/world/' + w.id}>
+          <Preview world={w.id} />
+          <div className="world-copy"><h2>{w.name}</h2><p>{w.tagline}</p><span className="meta">{list.length} mission{list.length === 1 ? '' : 's'} · {list.filter(m => getProgress(m.id)?.every(Boolean)).length} complete</span></div>
+        </Link>
+      </li>
+    })}</ul>
+    <div className="subheading"><h2>Practice arena</h2><Link to="/practice"><Trophy size={15} aria-hidden="true" /> Take the readiness check <ArrowUpRight size={15} aria-hidden="true" /></Link></div>
+    <p className="muted">Concept questions with partial credit plus practical scores read from your completed simulation objectives. No account, no tracking; results live only in this tab.</p>
+  </main>
+}
+
+export function WorldIndex() {
+  const { world = '' } = useParams()
+  const info = worlds.find(w => w.id === world)
+  if (!info) return <main className="page"><h1>Unknown world</h1><Link to="/">Return to the atlas</Link></main>
+  return <main className="page" id="main">
+    <Link className="back" to="/">← Atlas</Link>
+    <div className={'world-hero ' + info.accent}><div><div className="crumb">WORLD</div><h1>{info.name}</h1><p>{info.tagline}</p></div><Preview world={info.id} /></div>
+    <MissionCards list={missions.filter(m => m.world === world)} />
+  </main>
+}
+
+export function MissionIndex() {
+  const [q, setQ] = useState('')
+  const needle = q.toLowerCase()
+  const list = missions.filter(m => [m.title, m.summary, ...m.concepts, m.world].join(' ').toLowerCase().includes(needle))
+  return <main className="page" id="main">
+    <div className="section-heading"><div><div className="crumb">ALL MISSIONS</div><h1>Mission index</h1><p>{missions.length} missions across Kubernetes City, GitOps Railway, Helm Factory and the Junction.</p></div></div>
+    <label className="search"><Search size={18} aria-hidden="true" /><input aria-label="Search missions" placeholder="Search by title or concept" value={q} onChange={e => setQ(e.target.value)} /></label>
+    <MissionCards list={list} />
+  </main>
+}

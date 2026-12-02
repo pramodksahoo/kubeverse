@@ -1,216 +1,150 @@
-import { useId, useSyncExternalStore, type ReactNode } from "react"
+import type { Pod, Request, World } from '../sim/model'
+import { deploymentStatus, endpoints, isReady } from '../sim/k8s'
+import { Block, center, Hit, Label, Viewport, type Layout, type Rect, type RendererProps } from './svg'
+import { short } from '../ui/entities'
 
-import type {Packet} from '../sim/world'
+const W = 1000, H = 640
+const POD_W = 62, POD_H = 40
 
-interface NodeView {
-  podNames?: string[]
-  name: string
-  online: boolean
-  pods: number
+export function cityLayout(w: World): Layout {
+  const l: Layout = new Map()
+  l.set('control-plane', { x: 380, y: 24, w: 240, h: 96 })
+  l.set('client', { x: 24, y: 176, w: 110, h: 46 })
+  w.deployments.slice(0, 4).forEach((d, i) => l.set('deploy/' + d.namespace + '/' + d.name, { x: 24 + (i % 2) * 172, y: 24 + Math.floor(i / 2) * 52, w: 160, h: 42 }))
+  w.services.slice(0, 4).forEach((s, i) => l.set('svc/' + s.namespace + '/' + s.name, { x: 200 + i * 190, y: 176, w: 160, h: 46 }))
+  const pending = w.pods.filter(p => !p.node)
+  l.set('pending', { x: 660, y: 24, w: 316, h: 96 })
+  pending.slice(0, 8).forEach((p, i) => l.set('pod/' + p.namespace + '/' + p.name, { x: 672 + (i % 4) * 74, y: 52 + Math.floor(i / 4) * 32, w: 66, h: 26 }))
+  const n = Math.max(1, w.nodes.length), gap = 22, iw = (W - 48 - gap * (n - 1)) / n
+  w.nodes.forEach((node, i) => {
+    const r = { x: 24 + i * (iw + gap), y: 290, w: iw, h: 320 }
+    l.set('node/' + node.name, r)
+    const cols = Math.max(1, Math.floor((iw - 24) / (POD_W + 10)))
+    w.pods.filter(p => p.node === node.name).slice(0, 18).forEach((p, j) => {
+      l.set('pod/' + p.namespace + '/' + p.name, { x: r.x + 14 + (j % cols) * (POD_W + 10), y: r.y + 80 + Math.floor(j / cols) * (POD_H + 22), w: POD_W, h: POD_H })
+    })
+  })
+  return l
 }
 
-interface CityProps {
-  nodes: NodeView[]
-  onSelect: (name: string) => void
-  packet?: Packet|null
-  service: boolean
+function podColors(w: World, p: Pod) {
+  const node = w.nodes.find(n => n.name === p.node)
+  if (node?.disconnected != null) return { top: '#5d6662', front: '#3d4441', side: '#2f3533', state: 'unreachable' }
+  if (p.phase === 'ImagePullBackOff') return { top: '#e0645a', front: '#8e3530', side: '#6d2824', state: 'ImagePullBackOff' }
+  if (p.phase === 'Pending') return { top: '#8b8f7e', front: '#5f6356', side: '#4b4f44', state: 'Pending' }
+  if (p.phase === 'ContainerCreating') return { top: '#7fb0d8', front: '#3f6b8c', side: '#335871', state: 'ContainerCreating' }
+  if (!isReady(w, p)) return { top: '#e6b84f', front: '#8d6d22', side: '#6f561c', state: 'Running, not Ready' }
+  return { top: '#7fdcb0', front: '#2f8a6a', side: '#256c53', state: 'Running, Ready' }
 }
 
-type Point = [number, number]
-type Face = [string, string, string]
-const project = (x: number, z: number, h = 0): Point => [(x - z) * .87, (x + z) * .435 - h]
-const outline = (points: Point[]) => points.map(p => p.join(",")).join(" ")
-const turf: Point[] = [[-95,-58],[-77,-79],[-31,-83],[-4,-76],[37,-84],[79,-66],[91,-39],[86,-15],[98,11],[81,43],[56,49],[39,72],[6,78],[-20,66],[-55,69],[-79,50],[-90,20],[-84,-12]]
-const sandstone = ["#4b5b55","#52645b","#697261","#52685c","#687664","#65715e","#53665b"]
-const cliff = ["#263c40","#334748","#3f4e49","#384b48","#3e574f","#43554d","#354d47"]
-
-function Slab({x=0,z=0,h=0,w,d,lift,colors}: {x?:number,z?:number,h?:number,w:number,d:number,lift:number,colors:Face}) {
-  const ring = [[x,z],[x+w,z],[x+w,z+d],[x,z+d]]
-  const base = ring.map(([u,v]) => project(u,v,h))
-  const top = ring.map(([u,v]) => project(u,v,h+lift))
-  return <g>
-    <polygon points={outline([base[1],base[2],top[2],top[1]])} fill={colors[1]}/>
-    <polygon points={outline([base[2],base[3],top[3],top[2]])} fill={colors[2]}/>
-    <polygon points={outline(top)} fill={colors[0]}/>
-  </g>
-}
-
-function Terrain({scale=1}: {scale?:number}) {
-  const rows = [
-    turf.map(([x,z],i) => project(x*scale*.82,z*scale*.82,-39-(i*11%10))),
-    turf.map(([x,z],i) => project(x*scale*.98,z*scale*.98,-21-(i*7%10))),
-    turf.map(([x,z],i) => project(x*scale,z*scale,-9-(i*3%5))),
-    turf.map(([x,z]) => project(x*scale,z*scale))
-  ]
-  const top = rows[3]
-  return <g>
-    {rows.slice(1).map((row, layer) => row.map((p,i) => {
-      const k=(i+1)%row.length
-      return <polygon key={layer+"-"+i} points={outline([rows[layer][i],rows[layer][k],row[k],p])} fill={layer===2 ? ["#447357","#43694b","#527853"][i%3] : (layer===0?cliff:sandstone)[i%7]}/>
-    }))}
-    <polygon points={outline(top)} fill="#86aa6b"/>
-    <polygon points={outline(top.map(([x,y])=>[x*.97,y*.97]))} fill="#90b97a"/>
-    {turf.map(([x,z],i)=>{
-      const next=turf[(i+1)%turf.length]
-      const p=(u:number,v:number)=>project(u*scale,v*scale)
-      return <polygon key={i} points={outline([p(x*.96,z*.96),p(next[0]*.96,next[1]*.96),p(x*.6,z*.59)])} fill={["#7ea96d","#8eb77b","#9cbd7c","#84ac70"][i%4]}/>
-    })}
-    {Array.from({length:20},(_,i)=>{
-      const [x,y]=project(((i*167)%132-66)*scale,((i*53)%93-46)*scale)
-      return <path key={i} d={`M${x} ${y}l4 -1m-2 2l3 -1`} fill="none" stroke="#60875d" strokeWidth=".85"/>
-    })}
-  </g>
-}
-
-function Pine({x,y,s=1}: {x:number,y:number,s?:number}) {
-  return <g transform={`translate(${x} ${y}) scale(${s})`}>
-    <ellipse cx="4" cy="0" rx="9" ry="3" fill="#527b58" opacity=".55"/>
-    <path d="M-1.7 0v-12h3.4V0z" fill="#675e4d"/>
-    {[[-4,12],[-12,9],[-19,6.5]].map(([y0,r])=><g key={y0}>
-      <path d={`M0 ${y0-18}L${-r} ${y0-2} 0 ${y0+2}z`} fill="#347661"/>
-      <path d={`M0 ${y0-18}L${r} ${y0-2} 0 ${y0+2}z`} fill="#205846"/>
-      <path d={`M0 ${y0-18}L${-r} ${y0-2} ${-r*.36} ${y0-5}z`} fill="#4b8f70"/>
-    </g>)}
-  </g>
-}
-
-function Rock({x,y,s=1}: {x:number,y:number,s?:number}) {
-  return <g transform={`translate(${x} ${y}) scale(${s})`}>
-    <path d="m-7 1 3-7 7-2 6 6-2 4-8 1z" fill="#8f9c8c"/>
-    <path d="m-7 1 4-4 6-5-1 8-4 3z" fill="#abb1a1"/><path d="m2 0 7-2-2 4-9 1z" fill="#687c70"/>
-  </g>
-}
-
-function Woods({front=false}: {front?:boolean}) {
-  const trees = front ? [[-79,6,.68],[-68,12,.76],[-83,17,.57],[81,3,.61],[92,-4,.77],[65,17,.56]] :
-    [[-63,-20,1.04],[-77,-12,.87],[-51,-20,.76],[39,-35,.77],[55,-26,1.03],[69,-19,.77],[30,-32,.52]]
-  return <>{trees.map(([x,y,s],i)=><Pine key={i} x={x} y={y} s={s}/>)}<Rock x={front?56:-36} y={front?36:-30} s={.88}/><Rock x={front?64:-28} y={front?35:-29} s={.5}/></>
-}
-
-function Building({x,y,s=1,offline=false}: {x:number,y:number,s?:number,offline?:boolean}) {
-  const cap: Face=offline ? ["#929288","#5f665e","#69746a"] : ["#6dcfb3","#24827b","#439f8c"]
-  return <g transform={`translate(${x} ${y}) scale(${s})`}>
-    <Slab x={-17} z={-12} w={34} d={24} lift={2} colors={["#819686","#627268","#51675d"]}/>
-    <Slab x={-15} z={-10} h={2} w={30} d={20} lift={17} colors={["#c1d5be","#70978c","#9cbdab"]}/>
-    {[-12,-5,2,9].map(u=><polygon key={u} points={outline([project(u,10,8),project(u+4,10,8),project(u+4,10,14),project(u,10,14)])} fill={offline?"#5f6664":"#345f61"}/>)}
-    <Slab x={-17} z={-12} h={19} w={34} d={24} lift={3} colors={cap}/>
-    {[-12,-6,0,6,12].map(u=><line key={u} x1={project(u,-12,22)[0]} y1={project(u,-12,22)[1]} x2={project(u,12,22)[0]} y2={project(u,12,22)[1]} stroke={offline?"#787e75":"#4cac97"} strokeWidth="1.1"/>)}
-    <Slab x={-10} z={-5} h={22} w={7} d={6} lift={3} colors={["#96beb0","#5e8d7f","#71988b"]}/>
-  </g>
-}
-
-function Tower() {
-  return <g>
-    <Slab x={-27} z={-25} w={54} d={50} lift={4} colors={["#9bad99","#6a8079","#789287"]}/>
-    <Slab x={-19} z={-17} h={4} w={38} d={34} lift={26} colors={["#b8d2bf","#507970","#80a99a"]}/>
-    <Slab x={-22} z={-20} h={30} w={44} d={40} lift={4} colors={["#a2e2c6","#418c83","#63b1a0"]}/>
-    <Slab x={-14} z={-13} h={34} w={28} d={26} lift={22} colors={["#71b4aa","#366e72","#64a29c"]}/>
-    {[-11,-3,5].map(x=><polygon key={x} points={outline([project(x,13,39),project(x+5,13,39),project(x+5,13,51),project(x,13,51)])} fill="#b1edda"/>)}
-    <Slab x={-19} z={-17} h={56} w={38} d={34} lift={4} colors={["#a5ddc2","#398e80","#66b69c"]}/>
-    <Slab x={-6} z={-5} h={60} w={12} d={10} lift={6} colors={["#7dbaa4","#507e74","#639c8a"]}/>
-    <path d="M0-66v-14m0 2 10 2-10 4" stroke="#e4dac0" fill="#e4b477" strokeWidth="1.4"/>
-  </g>
-}
-
-function Waterfall() {
-  return <g pointerEvents="none">
-    <path d="m-39 26 8 4 13 -2 11 8-2 14-2 27-7 9-4 -1 4-21-1-23-7 -6-8 2-12 -6z" fill="#64ab9e"/>
-    <path d="m-19 39 7 3-3 35-5 8 2-22z" fill="#83ccbb"/>
-    <path d="m-15 44-2 22-4 14" fill="none" stroke="#c1e7d8" strokeWidth="1.4"/>
-    <path d="m-30 87 11-4 13 1 4 3-11 4-14-1z" fill="#70ab9b" opacity=".55"/>
-    <path d="m-36 88 15 5 17-2m-37 2 14 4 10-1" fill="none" stroke="#589787" opacity=".6"/>
-  </g>
-}
-
-const pads=[[-41,8],[-9,23],[28,12],[57,0]]
-
-function Worker({node}: {node:NodeView}) {
-  return <>
-    <Terrain/>{node.name.endsWith("01") && <Waterfall/>}<Woods/>
-    <path d="m-84 -3 16 -8 100 50-10 5z" fill="#aeb496"/>
-    {pads.map(([x,y],i)=><g key={i} transform={`translate(${x} ${y})`}>
-      <Slab x={-11} z={-8} w={22} d={16} lift={1.5} colors={["#739581","#5d7768","#667f70"]}/>
-    </g>)}
-    <Building x={-17} y={-9} s={1.3} offline={!node.online}/>
-    <g transform="translate(10 -18)">
-      <Slab x={-8} z={-6} w={16} d={12} lift={8} colors={["#9cb5a0","#617d71","#7e9685"]}/>
-      <path d="M0-8v-17m-3 6h6" stroke="#72887e" strokeWidth="2"/><circle cy="-25" r="2" fill={node.online?"#b9f3bf":"#e1a17e"}/>
-    </g>
-    {pads.slice(0,Math.min(node.pods,4)).map(([x,y],i)=><Building key={i} x={x} y={y} s={.63} offline={!node.online}/>)}
-    <Woods front/>
-  </>
-}
-
-function Selectable({name,status,onSelect,children,x,y}: {name:string,status?:string,onSelect:CityProps["onSelect"],children:ReactNode,x:number,y:number}) {
-  const label = [`Inspect ${name}`, status].filter(Boolean).join(" ")
-  return <g role="button" tabIndex={0} aria-label={label} style={{cursor:"pointer"}} transform={`translate(${x} ${y})`} onClick={()=>onSelect(name)}
-    onKeyDown={event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();onSelect(name)}}}>
-    {children}
-  </g>
-}
-
-function Label({text,sub,x,y,online=true}: {text:string,sub?:string,x:number,y:number,online?:boolean}) {
-  const w=Math.max(112,text.length*8.65+27)
-  return <g transform={`translate(${x} ${y})`} fontFamily="ui-monospace, monospace" textAnchor="middle" pointerEvents="none">
-    <rect x={-w/2} y={-12} width={w} height={sub?43:26} rx="5" fill="#102522" stroke="#587568"/>
-    <text y="5" fill="#e4efe0" fontSize="14" fontWeight="600">{text}{sub && <tspan x="0" y="22" fontSize="12" fontWeight="400" fill={online?"#a9d8bf":"#ffc69f"}>{' '+sub}</tspan>}</text>
-  </g>
-}
-
-const compactQuery = "(max-width: 600px)"
-function listenForCompactView(update:()=>void) {
-  const media=window.matchMedia(compactQuery)
-  media.addEventListener("change",update)
-  return ()=>media.removeEventListener("change",update)
-}
-
-export default function City({nodes,onSelect,service,packet}: CityProps) {
-  const id=useId().replaceAll(":","")
-  const compact=useSyncExternalStore(listenForCompactView,()=>window.matchMedia(compactQuery).matches,()=>false)
-  const center=compact?250:500
-  const workerY=compact?272:236
-  const margin=compact?106:215
-  const locations=nodes.map((_,i)=>({x:nodes.length===1?center:margin+i*2*(center-margin)/(nodes.length-1),y:workerY}))
-  const workerIndex=nodes.findIndex(n=>n.name===packet?.node)
-  const slot=nodes[workerIndex]?.podNames?.indexOf(packet?.pod??'')??-1
-  const serviceY=compact?344:320
-  const pad=pads[slot]??[0,0]
-  const destination=slot>=0?locations[workerIndex]:null
-  const path=destination
-    ? `M ${center} ${serviceY-12} Q ${destination.x} ${serviceY+10} ${destination.x+pad[0]} ${destination.y+pad[1]-12}`
-    : ''
-  return <svg viewBox={compact?"-22 0 544 438":"0 0 1000 420"} width="100%" height="100%" role="group" aria-label="Interactive isometric Kubernetes City" style={{display:"block",overflow:"visible"}}>
+export default function City({ world: w, request, ...p }: RendererProps & { world: World; request: Request | null }) {
+  const l = cityLayout(w)
+  const at = (id: string) => l.get(id)
+  const cp = at('control-plane')!
+  const tracePath = (() => {
+    if (!p.trace || !request) return null
+    const pts: [number, number][] = [center(at('client')!)]
+    const svc = at('svc/' + request.namespace + '/' + request.service)
+    if (svc) pts.push(center(svc))
+    const pod = request.pod ? at('pod/' + request.namespace + '/' + request.pod) : undefined
+    if (pod) pts.push(center(pod))
+    return pts
+  })()
+  return <Viewport width={W} height={H} layout={l} focus={p.focus} reduced={p.reduced} title="Kubernetes City map">
     <defs>
-      <pattern id={id+"grid"} width="42" height="21" patternUnits="userSpaceOnUse"><path d="m0 0 42 21m0-21L0 21" stroke="#538079" opacity=".14" fill="none" strokeWidth=".8"/></pattern>
-      <radialGradient id={id+"sea"}><stop stopColor="#306860" stopOpacity=".36"/><stop offset="1" stopColor="#2c625a" stopOpacity="0"/></radialGradient>
+      <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="var(--map-grid)" strokeWidth=".6" /></pattern>
     </defs>
-    <ellipse cx={center} cy="220" rx="494" ry="197" fill={`url(#${id}sea)`}/>
-    <rect width="1000" height="420" fill={`url(#${id}grid)`}/>
-    {[...locations,{x:center,y:144}].map(({x,y})=><g key={x+"-"+y} transform={`translate(${x} ${y+32})`} fill="none">
-      {[1.13,1.23].map(k=><polygon key={k} points={outline(turf.map(([u,v])=>project(u*k,v*k)))} stroke="#547e73" opacity={k===1.13?".34":".15"}/>)}
-    </g>)}
-    {locations.map(({x,y},i)=><g key={nodes[i].name} fill="none">
-      <path d={`M${center} 134 L${x} ${y}`} stroke="#355d56" strokeWidth="4"/>
-      <path d={`M${center} 134 L${x} ${y}`} stroke={nodes[i].online?"#91c8ac":"#c7896c"} strokeWidth="2" strokeDasharray="5 8"/>
-    </g>)}
-    <Selectable name="control-plane" x={center} y={144} onSelect={onSelect}>
-      <Terrain scale={.94}/><Woods/><Building x={-47} y={4} s={.75}/><Building x={46} y={-5} s={.7}/><Tower/><Woods front/>
-      <Label text="control-plane" x={0} y={-102}/>
-    </Selectable>
-    {locations.map(({x,y},i)=>{
-      const node = nodes[i]
-      const status = `${node.online ? "Online" : "Offline"} · ${node.pods} pod${node.pods === 1 ? "" : "s"}`
-      return <Selectable name={node.name} status={status} key={node.name} onSelect={onSelect} x={x} y={y}>
-        <Worker node={node}/>
-        <Label x={0} y={112} text={node.name} sub={status} online={node.online}/>
-      </Selectable>
+    <rect width={W} height={H} fill="url(#grid)" />
+    {/* heartbeats: control plane ↔ kubelet; broken when the node is physically disconnected */}
+    {w.nodes.map(n => {
+      const r = at('node/' + n.name)!
+      const off = n.disconnected !== null
+      return <g key={'hb' + n.name}>
+        <path d={`M${r.x + r.w / 2} ${r.y} C ${r.x + r.w / 2} ${r.y - 90}, ${cp.x + cp.w / 2} ${cp.y + cp.h + 60}, ${cp.x + cp.w / 2} ${cp.y + cp.h}`} fill="none" stroke={off ? '#e0645a' : 'var(--map-line)'} strokeWidth={1.5} strokeDasharray={off ? '3 9' : '2 4'} />
+        {p.xray && <Label x={r.x + r.w / 2 + 6} y={r.y - 12} size={11} mono fill={off ? '#f0948c' : 'var(--map-muted)'}>{off ? 'no heartbeat since T' + n.disconnected : 'heartbeat ok'}</Label>}
+      </g>
     })}
-    {service && <Selectable name="service" x={center} y={compact?344:320} onSelect={onSelect}>
-      <Terrain scale={.27}/><Building x={0} y={0} s={.67}/><Label text="Service" x={0} y={57}/>
-    </Selectable>}
-    {packet && path && <g key={packet.id} role="img" aria-label={`Last packet to ${packet.pod} on ${packet.node}: ${packet.failure||'delivered'}`} pointerEvents="none">
-      <path d={path} fill="none" stroke="#122421" strokeWidth="7"/>
-      <path d={path} fill="none" stroke={packet.failure?'#ffac93':'#c4fa83'} strokeWidth="3" strokeDasharray="7 6" className="packet-route"/>
+    <Hit id="control-plane" label={`Control plane: API server · etcd · scheduler, controllers: deploy, rs, node, ${w.namespaces.length} namespaces · tick ${w.tick}`} {...p}>
+      <Block r={cp} depth={14} top="#a3c7e8" front="#4d6f8f" side="#3c5a75" />
+      <Label x={cp.x + 14} y={cp.y + 26} size={15} weight={700} fill="#10202c">Control plane</Label>
+      <Label x={cp.x + 14} y={cp.y + 48} size={11} fill="#1d3344">API server · etcd · scheduler</Label>
+      <Label x={cp.x + 14} y={cp.y + 66} size={11} fill="#1d3344">controllers: deploy, rs, node</Label>
+      <Label x={cp.x + 14} y={cp.y + 86} size={10} mono fill="#1d3344">{w.namespaces.length} namespaces · tick {w.tick}</Label>
+    </Hit>
+    {w.deployments.slice(0, 4).map(d => {
+      const id = 'deploy/' + d.namespace + '/' + d.name, r = at(id)!, s = deploymentStatus(w, d)
+      const color = s.failing ? '#e0645a' : s.complete ? '#7fdcb0' : '#e6b84f'
+      return <Hit key={id} id={id} label={`Deployment ${d.name}: ${s.ready} of ${d.replicas} ready, image ${d.template.image}`} {...p}>
+        <rect x={r.x} y={r.y} width={r.w} height={r.h} rx={6} fill="var(--map-card)" stroke={color} strokeWidth={2} />
+        <Label x={r.x + 10} y={r.y + 17} size={12} weight={700}>{d.name}</Label>
+        <Label x={r.x + r.w - 10} y={r.y + 17} size={11} anchor="end" mono fill={color}>{s.ready}/{d.replicas}</Label>
+        <Label x={r.x + 10} y={r.y + 33} size={10} mono fill="var(--map-muted)">{d.template.image}{d.managedBy ? ' · ' + d.managedBy.split(':')[0] : ''}</Label>
+      </Hit>
+    })}
+    {w.deployments.length > 4 && <Label x={24} y={136} size={11} fill="var(--map-muted)">+{w.deployments.length - 4} more Deployments (see Resources)</Label>}
+    <g>
+      <Block r={at('pending')!} depth={6} top="var(--map-lot)" front="var(--map-lot-edge)" side="var(--map-lot-edge)" />
+      <Label x={672} y={42} size={12} weight={700}>Scheduling queue</Label>
+      <Label x={964} y={42} size={11} anchor="end" mono fill="var(--map-muted)">{w.pods.filter(x => !x.node).length} Pending</Label>
+      {w.pods.filter(x => !x.node).length === 0 && <Label x={672} y={80} size={11} fill="var(--map-muted)">empty: every Pod is bound to a node</Label>}
+    </g>
+    <g>
+      <rect {...rect(at('client')!)} rx={23} fill="var(--map-card)" stroke="var(--map-line)" />
+      <Label x={79} y={204} size={12} anchor="middle" weight={600}>Client (curl)</Label>
+    </g>
+    {w.services.slice(0, 4).map(s => {
+      const id = 'svc/' + s.namespace + '/' + s.name, r = at(id)!, eps = endpoints(w, s)
+      return <g key={id}>
+        {eps.map(pod => {
+          const pr = at('pod/' + pod.namespace + '/' + pod.name)
+          if (!pr) return null
+          const unreachable = w.nodes.find(n => n.name === pod.node)?.disconnected != null
+          return <path key={pod.name} d={`M${r.x + r.w / 2} ${r.y + r.h} L ${pr.x + pr.w / 2} ${pr.y}`} stroke={unreachable ? '#e0645a' : 'var(--map-road)'} strokeWidth={unreachable ? 1.5 : 3} strokeDasharray={unreachable ? '6 5' : undefined} opacity={.75}>
+            <title>{unreachable ? 'Still advertised in EndpointSlice but node unreachable' : 'Ready endpoint ' + pod.ip}</title>
+          </path>
+        })}
+        <Hit id={id} label={`Service ${s.name}: ClusterIP ${s.clusterIP}, port ${s.port}, ${eps.length} ready endpoints`} {...p}>
+          <Block r={r} depth={8} top="#c9b6f2" front="#6c5a99" side="#584a80" />
+          <Label x={r.x + 10} y={r.y + 19} size={12} weight={700} fill="#1e1533">svc/{s.name}</Label>
+          <Label x={r.x + 10} y={r.y + 36} size={10} mono fill="#2d2246">{p.xray ? s.clusterIP + ':' + s.port + '→' + s.targetPort : eps.length + ' endpoints'}</Label>
+        </Hit>
+      </g>
+    })}
+    {w.nodes.map(n => {
+      const id = 'node/' + n.name, r = at(id)!
+      const pods = w.pods.filter(x => x.node === n.name)
+      const used = pods.reduce((sum, x) => sum + (w.replicaSets.find(rs => rs.name === x.replicaSet)?.template.cpu ?? 0), 0)
+      const status = n.notReady ? 'NotReady' : n.cordoned ? 'Ready,SchedulingDisabled' : 'Ready'
+      const off = n.disconnected !== null
+      return <g key={id}>
+        <Hit id={id} label={`Node ${n.name} ${status}, cpu ${used}/${n.cpu}m${off ? ' · UNREACHABLE' : ''} requested, ${pods.length} Pods`} {...p}>
+          <Block r={r} depth={18} top={off ? 'var(--map-island-off)' : 'var(--map-island)'} front="var(--map-cliff)" side="var(--map-cliff-side)" dashed={n.cordoned} />
+          <Label x={r.x + 14} y={r.y + 26} size={15} weight={700}>{n.name}</Label>
+          <Label x={r.x + r.w - 14} y={r.y + 26} size={11} anchor="end" mono fill={n.notReady ? '#f0948c' : 'var(--map-ok)'}>{status}</Label>
+          <rect x={r.x + 14} y={r.y + 40} width={r.w - 28} height={8} rx={4} fill="var(--map-bar)" />
+          <rect x={r.x + 14} y={r.y + 40} width={Math.min(1, used / n.cpu) * (r.w - 28)} height={8} rx={4} fill={used > n.cpu ? '#e0645a' : 'var(--map-ok)'} />
+          <Label x={r.x + 14} y={r.y + 64} size={10} mono fill="var(--map-muted)">cpu {used}/{n.cpu}m{off ? ' · UNREACHABLE' : ''}</Label>
+        </Hit>
+      </g>
+    })}
+    {w.pods.map(pod => {
+      const id = 'pod/' + pod.namespace + '/' + pod.name, r = at(id)
+      if (!r) return null
+      const c = podColors(w, pod)
+      const hidden = pod.node === null
+      return <Hit key={id} id={id} label={`Pod ${pod.name}: ${c.state}, image ${pod.image}${pod.node ? ', on ' + pod.node : ', not scheduled'}`} {...p}>
+        {hidden ? <rect {...rect(r)} rx={4} fill={c.top} opacity={.85} /> : <Block r={r} depth={9} top={c.top} front={c.front} side={c.side} />}
+        <Label x={r.x + 6} y={r.y + 15} size={10} weight={700} fill="#0f1a15" mono>{short(pod.name)}</Label>
+        {!hidden && <Label x={r.x + 6} y={r.y + 30} size={9} fill="#0f1a15" mono>{p.xray ? pod.ip || 'no IP' : pod.image.split(':')[1] ?? pod.image}</Label>}
+        {p.xray && !hidden && <Label x={r.x} y={r.y + r.h + 13} size={9} mono fill="var(--map-muted)">{c.state}</Label>}
+      </Hit>
+    })}
+    {tracePath && request && <g pointerEvents="none">
+      <polyline points={tracePath.map(x => x.join(',')).join(' ')} fill="none" stroke={request.ok ? '#bef580' : '#ff7b6e'} strokeWidth={5} strokeLinejoin="round" opacity={.9} />
+      {!request.ok && <g transform={`translate(${tracePath.at(-1)![0]} ${tracePath.at(-1)![1]})`}><circle r={13} fill="#ff7b6e" /><path d="M-5-5L5 5M5-5L-5 5" stroke="#2a0b08" strokeWidth={3} /></g>}
+      {!p.reduced && request.tick === w.tick && <circle r={7} fill="#fff"><animateMotion dur="1.2s" repeatCount="1" fill="freeze" path={'M' + tracePath.map(x => x.join(' ')).join(' L ')} /></circle>}
     </g>}
-  </svg>
+  </Viewport>
 }
+
+const rect = (r: Rect) => ({ x: r.x, y: r.y, width: r.w, height: r.h })

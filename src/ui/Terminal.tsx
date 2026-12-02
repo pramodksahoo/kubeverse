@@ -1,30 +1,47 @@
-import {useEffect,useRef,useState} from 'react'
-import {Terminal as XTerm} from '@xterm/xterm'
-import '@xterm/xterm/css/xterm.css'
-import {act,useWorld} from '../session'
-import {examples} from '../sim/cli'
-export default function Terminal({suggestion}:{suggestion:string}){
- const lines=useWorld(s=>s.lines), element=useRef<HTMLDivElement>(null), instance=useRef<XTerm|null>(null), input=useRef<HTMLInputElement>(null)
- const [value,set]=useState(suggestion),[index,history]=useState(lines.length)
- useEffect(()=>{input.current?.focus()},[])
- useEffect(()=>{
-   const host=element.current!
-   const fontFamily='monospace',fontSize=13
-   const t=new XTerm({disableStdin:true,convertEol:true,rows:7,fontFamily,fontSize,theme:{background:'#101917',foreground:'#dbe5df'},scrollback:128})
-   t.open(host)
-   instance.current=t
-   const measure=document.createElement('canvas').getContext('2d')
-   const observer=new ResizeObserver(([entry])=>{
-     if(!measure)return
-     measure.font=fontSize+'px '+fontFamily
-     const cellWidth=measure.measureText('W').width
-     const columns=Math.max(2,Math.floor((entry.contentRect.width-16)/cellWidth))
-     if(columns!==t.cols)t.resize(columns,t.rows)
-   })
-   observer.observe(host)
-   return ()=>{observer.disconnect();instance.current=null;t.dispose()}
- },[])
- useEffect(()=>{const t=instance.current;if(!t)return;t.reset();if(!lines.length)t.writeln('Virtual terminal ready. Enter help for supported commands.')
- for(const line of lines)t.writeln('$ '+line.input+'\n'+(line.success?'':'Error: ')+line.output)},[lines])
- return <><div ref={element} className="xterm-view" aria-hidden="true"/><div role="log" aria-label="Terminal transcript" className="sr-only">{lines.map((l,i)=><div key={i}>{l.input} {l.success?'':'Error: '}{l.output}</div>)}</div><form className="command" onSubmit={e=>{e.preventDefault();if(value.trim()){act({type:'command',input:value});set('');history(lines.length+1)}}}><span>$</span><input ref={input} aria-label="Command" value={value} maxLength={512} autoComplete="off" spellCheck={false} placeholder="Enter a virtual command" onChange={e=>set(e.target.value)} onKeyDown={e=>{if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();const i=Math.max(0,Math.min(lines.length,index+(e.key==='ArrowUp'?-1:1)));history(i);set(lines[i]?.input??'')}if(e.key==='Tab'&&value){const matches=examples.filter(s=>s.startsWith(value)&&s!==value);if(matches.length===1){e.preventDefault();set(matches[0])}}if(e.ctrlKey&&e.key==='l'){e.preventDefault();instance.current?.clear()}}}/><button>Run</button></form></>
+import { useEffect, useRef, useState } from 'react'
+import { act, useWorld } from '../session'
+import { completions } from '../sim/cli'
+
+export default function Terminal({ suggestion }: { suggestion: string }) {
+  const lines = useWorld(s => s.frame.lines), world = useWorld(s => s.frame.world), ready = useWorld(s => s.ready)
+  const [value, set] = useState(suggestion)
+  const [cursor, setCursor] = useState(-1)
+  const [hint, setHint] = useState('')
+  const input = useRef<HTMLInputElement>(null), log = useRef<HTMLDivElement>(null)
+  useEffect(() => { set(suggestion); input.current?.focus() }, [suggestion])
+  useEffect(() => { log.current?.scrollTo({ top: log.current.scrollHeight }) }, [lines])
+  const history = lines.map(l => l.input)
+  const names = [...world.nodes.map(n => n.name), ...world.pods.map(p => p.name), ...world.deployments.map(d => d.name), ...world.services.map(s => s.name), ...world.apps.map(a => a.name), ...world.releases.map(r => r.name),
+    ...Object.keys(world.files).filter(f => f.startsWith(world.cwd + '/')).map(f => f.slice(world.cwd.length + 1))]
+  const complete = () => {
+    const words = value.split(' '), last = words.at(-1) ?? ''
+    const pool = words.length === 1 || value.split(' ').length <= 3 ? [...completions.filter(c => c.startsWith(value)).map(c => c + ' '), ...names.filter(n => n.startsWith(last) && last).map(n => [...words.slice(0, -1), n].join(' '))] : names.filter(n => n.startsWith(last)).map(n => [...words.slice(0, -1), n].join(' '))
+    const unique = [...new Set(pool)].filter(c => c !== value)
+    if (unique.length === 1) { set(unique[0]); setHint('') } else if (unique.length > 1) setHint(unique.slice(0, 8).join('   '))
+  }
+  return <div className="terminal">
+    <div ref={log} className="term-log" role="log" aria-label="Terminal transcript" aria-live="polite" tabIndex={0}>
+      {!lines.length && <p className="muted">Virtual terminal. Commands mutate the simulated world only. Try <code>help</code>.</p>}
+      {lines.map((l, i) => <div key={i} className={'term-entry' + (l.success ? '' : ' failed')}>
+        <div className="term-input"><span aria-hidden="true">T{l.tick} $</span> {l.input}</div>
+        {l.output && <pre>{l.success ? '' : 'error: '}{l.output}</pre>}
+      </div>)}
+    </div>
+    {hint && <p className="term-hint" aria-live="polite">{hint}</p>}
+    <form className="command" onSubmit={e => { e.preventDefault(); if (value.trim() && ready) { act({ type: 'command', input: value.trim() }); set(''); setCursor(-1); setHint('') } }}>
+      <span aria-hidden="true">{world.cwd.replace('/workspace', '~')} $</span>
+      <input ref={input} aria-label="Command" value={value} maxLength={512} autoComplete="off" autoCapitalize="off" spellCheck={false} placeholder="kubectl get pods" onChange={e => { set(e.target.value); setHint('') }}
+        onKeyDown={e => {
+          if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+            e.preventDefault()
+            if (!history.length) return
+            const next = e.key === 'ArrowUp' ? (cursor < 0 ? history.length - 1 : Math.max(0, cursor - 1)) : (cursor < 0 ? -1 : cursor + 1)
+            if (next < 0 || next >= history.length) { setCursor(-1); set('') } else { setCursor(next); set(history[next]) }
+          }
+          if (e.key === 'Tab' && value) { e.preventDefault(); complete() }
+          if (e.ctrlKey && e.key === 'l') { e.preventDefault(); act({ type: 'command', input: 'clear' }) }
+        }} />
+      <button disabled={!ready}>Run</button>
+    </form>
+  </div>
 }

@@ -17,7 +17,7 @@ flowchart LR
 No live services, credentials or host execution. Browser loads static chunks from same project site. Existing blog is a separate Pages site; same origin means storage keys must be namespaced and never call storage.clear().
 
 ## Stack choices
-React + strict TypeScript, Vite, HashRouter; pnpm or npm (choose one; template assumes npm); Zustand for UI/session projection only; native Web Worker; Three.js/R3F for low-poly orthographic worlds, SVG for equally functional fallback; Motion or native animation interpolation, avoid duplicate animation libs; xterm.js + fit addon; lazy Monaco or CodeMirror for editor; YAML parser safe schema; Zod or Ajv for schema validation; optional ELK/React Flow for technical graph views only; Vitest and Playwright. Choose versions by compatibility, pin lockfile, test supported browsers. No need for Redux + XState unless justified. Prefer pure data/state machine for mission lifecycle.
+React + strict TypeScript, Vite, HashRouter; pnpm or npm (choose one; template assumes npm); Zustand for UI/session projection only; native Web Worker; Three.js/R3F for low-poly orthographic worlds, SVG for equally functional fallback; Motion or native animation interpolation, avoid duplicate animation libs; an accessible DOM terminal log (xterm.js was dropped); lazy CodeMirror for the editor; `yaml` parser with safe schema; Zod for schema validation; optional ELK/React Flow for technical graph views only; Vitest and Playwright. Choose versions by compatibility, pin lockfile, test supported browsers. No need for Redux + XState unless justified. Prefer pure data/state machine for mission lifecycle.
 
 ## Repository layout
 ```

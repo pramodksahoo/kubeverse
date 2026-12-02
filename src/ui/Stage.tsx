@@ -1,57 +1,201 @@
-import {lazy,Suspense,useEffect,useState,useRef} from 'react'
-import {Link,useLocation} from 'react-router-dom'
-import {Box,Check,ChevronLeft,Clock3,Code2,FileCode,Flag,Layers3,List,Pause,Play,Radio,RotateCcw,SkipForward,SquareTerminal,TriangleAlert,Waypoints,X} from 'lucide-react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { Box, ChevronLeft, Crosshair, Eye, FastForward, FileCode, GitCompareArrows, Keyboard, Layers3, Pause, Play, Radio, Rewind, RotateCcw, ScanLine, SkipBack, SkipForward, SquareTerminal, TriangleAlert, Waypoints, X } from 'lucide-react'
+import { act, clearNotice, reset, seek, useConnection, useWorld } from '../session'
+import { missionById, missions, worlds, type Mission } from '../content/catalog'
 import City from '../render/City'
-import {act,reset,seek,useConnection,useWorld} from '../session'
-import {objectives, scalingObjectives, hasWork, type World} from '../sim/world'
-import type {Mode} from '../sim/kernel'
-import {scenario,scaleLab,packetLab} from '../content/scenario'
-import {rows} from '../sim/cli'
-const Scene=lazy(()=>import('../render/Scene3D')),Terminal=lazy(()=>import('./Terminal')),Editor=lazy(()=>import('./Editor'))
-const panels=[['Terminal',SquareTerminal],['Files',FileCode],['Events',Radio],['Objectives',Flag],['Resources',Layers3]] as const
-function details(w:World,name:string){
- if(name==='control-plane')return 'API server accepts desired state. The Deployment and ReplicaSet controllers reconcile it, and the scheduler assigns Pending Pods to workers.'
- if(name==='service')return rows(w,'endpointslices').map(r=>r.join('  ')).join('\n')
- const n=w.nodes.find(n=>n.name===name)
- if(!n)return 'Select a cluster entity.'
- return [n.name,(n.disconnected===null?'Online':'Offline')+' · reported '+(n.detected?'NotReady':'Ready'),n.cpu+'m CPU · '+n.memory+' MiB allocatable',...w.pods.filter(p=>p.node===n.name).map(p=>p.name+' · '+p.phase)].join('\n')
+import Railway from '../render/Railway'
+import Factory from '../render/Factory'
+import MissionCard from './MissionCard'
+import Inspector from './Inspector'
+import Resources from './Resources'
+import { clearKind, entityLabel, faultActive, focusTarget } from './entities'
+import { usePrefs } from './prefs'
+import type { SimEvent } from '../sim/model'
+
+const Scene = lazy(() => import('../render/Scene3D'))
+const Terminal = lazy(() => import('./Terminal'))
+const Editor = lazy(() => import('./Editor'))
+const WhatIf = lazy(() => import('./WhatIf'))
+
+type View = 'city' | 'railway' | 'factory' | 'resources' | '3d'
+const viewNames: Record<View, string> = { city: 'Kubernetes City', railway: 'GitOps Railway', factory: 'Helm Factory', resources: 'Resources', '3d': '3D city' }
+const viewsFor: Record<Mission['world'], View[]> = {
+  kubernetes: ['city', 'resources', '3d'], gitops: ['railway', 'city', 'resources'], helm: ['factory', 'city', 'resources'], integrated: ['city', 'railway', 'factory', 'resources'],
 }
-export default function Stage({mode}:{mode:Mode}){
- useConnection(mode);const {world:w,journal,ready,notice}=useWorld(),location=useLocation()
- const [panel,setPanel]=useState(''),[selected,select]=useState<string>(location.state?.selected??''),[play,setPlay]=useState(true),[three,setThree]=useState(false),[suggestion,hint]=useState(''),[fallback,setFallback]=useState(''),[lens,setLens]=useState(false)
- const trigger=useRef<HTMLElement|null>(null)
- const scaling=mode==='scale-out'
- const lab=mode==='packet-patrol'?packetLab:scaling?scaleLab:scenario
- const steps=lab.steps
- const goals=steps.map(s=>s.title),hints=steps.map(s=>s.command),directions=steps.map(s=>s.instruction)
- const patrol={delivery:w.visitedWorkers.length>0,rotation:w.visitedWorkers.length===2,survivor:w.servedAfterDetection}
- const done=mode==='packet-patrol'?packetLab.steps.map(s=>patrol[s.rule]):scaling?scalingObjectives(w):objectives(w),next=done.findIndex(v=>!v),score=done.filter(Boolean).length
- const nodes=w.nodes.map(n=>({name:n.name,online:n.disconnected===null,pods:w.pods.filter(p=>p.node===n.name).length,podNames:w.pods.filter(p=>p.node===n.name).map(p=>p.name)}))
- const running=play && ready && hasWork(w) && journal.cursor===journal.ops.length && journal.cursor<2000 && !notice.includes('budget')
- useEffect(()=>{
-   if(!running)return
-   const timer=setInterval(()=>{if(!document.hidden)act({type:'step'})},850)
-   return ()=>clearInterval(timer)
- },[running])
- const close=()=>{setPanel('');select('');trigger.current?.focus()}
- const open=(p:string)=>{trigger.current=document.activeElement as HTMLElement;select('');setPanel(panel===p?'':p)}
- useEffect(()=>{function key(e:KeyboardEvent){if(e.key==='Escape'){setPanel('');select('');trigger.current?.focus()}if(e.code==='Space'&&e.target===document.body){e.preventDefault();setPlay(p=>!p)}}window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key)},[])
- const inspect=(name:string)=>{trigger.current=document.activeElement as HTMLElement;select(name);setPanel('Inspector')}
- const guided=mode!=='sandbox'
- return <main className="page stage"><Link className="back" to="/"><ChevronLeft size={16}/> World atlas</Link><div className="stage-title"><div><div className="crumb"><Waypoints size={14}/> KUBERNETES CITY</div><h1>{guided?lab.title:'Cluster sandbox'}</h1></div><span className="atlas-count"><i/>{guided?score+'/'+done.length+' objectives':'Free exploration'}</span></div>
- {notice&&<p role="alert" className="warning">{notice}</p>}
- <section className="sim"><div className="sim-head"><span className="world-label"><Box size={14}/> CLUSTER VIEW</span><div><button aria-pressed={lens} onClick={()=>setLens(!lens)}><Waypoints size={14}/> Trace</button><button aria-pressed={three} onClick={()=>{setThree(!three);setFallback('')}}><Layers3 size={15}/>{three?'2.5D view':'3D view'}</button></div></div>
- <div className="scene"><Suspense fallback={<p>Loading renderer…</p>}>{three?<Scene nodes={nodes} onSelect={inspect} onFallback={()=>{setThree(false);setFallback('WebGL unavailable. Isometric view active.')}}/>:<City nodes={nodes} onSelect={inspect} service={!!w.service} packet={w.packet}/>}</Suspense></div>
- {w.deploy&&<div className="cluster-hud"><strong>{w.deploy.name}</strong><span>{w.deploy.replicas} desired · {w.pods.length} created · {w.pods.filter(p=>p.phase==='Ready'&&!w.nodes.find(n=>n.name===p.node)?.detected).length} ready</span><span>{!play?'Clock paused':running?'Reconciling':'Clock idle'}</span></div>}
- {w.service&&<div className="packet-console"><button onClick={()=>act({type:'command',input:'curl http://'+w.service!.name+(w.service!.port===80?'':':'+w.service!.port)})} disabled={!ready}>Send packet</button>
- {w.packet?<div key={w.packet.id} className={'packet-hops'+(w.packet.failure?' failed':'')} aria-label="Last packet route"><span>Client</span><i/><span>{w.packet.service}</span><i/><span>{w.packet.pod??'No endpoint'}</span><b>{w.packet.failure||'Delivered'}</b></div>:<span>Probe Service {w.service.name}</span>}</div>}
- {fallback&&<p>{fallback}</p>}{lens&&<p className="trace">{w.trace||'Send a virtual request to record its path.'}</p>}
- <div className="sim-foot"><div><Clock3 size={16}/><span>Tick {w.tick}</span><button disabled={!ready} onClick={()=>{if(!play&&journal.cursor<journal.ops.length){if(!confirm('Play from here and replace the later timeline?'))return;act({type:'step'})}setPlay(!play)}}>{play?<Pause size={15}/>:<Play size={15}/>} {play?'Pause':'Play'}</button><button disabled={!ready} onClick={()=>{setPlay(false);act({type:'step'})}}><SkipForward size={15}/> Step</button></div><button disabled={!ready||w.faultTick!==null} onClick={()=>{if(confirm('Disconnect worker-01? The control plane will detect the outage after two ticks.'))act({type:'disconnect'})}}><TriangleAlert size={15}/> Disconnect worker-01</button></div></section>
- <div className="timeline"><label htmlFor="timeline">Timeline</label><input id="timeline" type="range" min="0" max={journal.ops.length} value={journal.cursor} onChange={e=>{setPlay(false);seek(+e.target.value)}}/><span>{journal.cursor} / {journal.ops.length}</span></div>
- <div className="drawers">{panels.filter(([name])=>guided||name!=='Objectives').map(([name,Icon])=><button key={name} className={panel===name?'active':''} onClick={()=>{hint('');open(name)}}><Icon size={16}/>{name}</button>)}<button onClick={()=>{if(confirm('Reset this world and its timeline?')){setPlay(false);reset()}}}><RotateCcw size={15}/> Reset</button></div>
- {(panel||selected)&&<section className="panel drawer"><div className="drawer-title"><h2>{selected?'Inspector':panel}</h2><button aria-label="Close drawer" onClick={close}><X size={18}/></button></div><Suspense fallback={<p>Opening workspace…</p>}>{panel==='Terminal'&&<Terminal suggestion={suggestion}/ >}{panel==='Files'&&<Editor/>}</Suspense>
- {selected&&<pre>{details(w,selected)}</pre>}{panel==='Events'&&<ol className="events">{w.events.slice().reverse().map((e,i)=><li key={i}><code>T{e.tick}</code>{e.text}</li>)}</ol>}{panel==='Objectives'&&<ol>{goals.map((g,i)=><li key={g}>{done[i]?'Complete':'Open'} · {g}</li>)}</ol>}
- {panel==='Resources'&&<>{['nodes','deployments','replicasets','pods','services','endpointslices'].map(k=><div key={k}><h3>{k}</h3><pre>{rows(w,k).map(r=>r.join('    ')).join('\n')}</pre></div>)}{mode==='sandbox'&&<button onClick={()=>act({type:'capacity'})}>Limit worker-02 to 400m CPU</button>}</>}</section>}
- {guided&&<div className="brief"><div className="icon-tile">{next<0?<Check/>:<Flag/>}</div><div><small>{next<0?'DEBRIEF':'CURRENT OBJECTIVE'}</small><h2>{next<0?'Mission complete':goals[next]}</h2><p>{next<0?'debrief' in lab?lab.debrief:'The surviving worker now serves three ready replicas. The event log records detection, eviction, scheduling, and restored traffic.':directions[next]}</p>{next>=0&&hints[next]&&<button onClick={()=>{hint(mode==='mission'&&next===2&&w.service?'curl http://web':hints[next]??'');setPanel('');select('');setTimeout(()=>setPanel('Terminal'),0)}}><Code2 size={15}/> Insert suggested command</button>}</div></div>}
- {!guided&&!panel&&<p className="back"><List size={16}/> Open Resources to adjust worker capacity before scheduling.</p>}</main>
+const viewOfEvent = (e: SimEvent): View => e.world === 'gitops' ? 'railway' : e.world === 'helm' ? 'factory' : 'city'
+type Drawer = '' | 'terminal' | 'files' | 'events' | 'whatif' | 'inspector' | 'faults' | 'keys'
+const drawerTitle: Record<Exclude<Drawer, ''>, string> = { terminal: 'Terminal', files: 'Files', events: 'Events', whatif: 'What-if comparison', inspector: 'Inspector', faults: 'Fault injection', keys: 'Keyboard shortcuts' }
+
+export function StageRoute() {
+  const { id = '' } = useParams()
+  if (!missions.some(m => m.id === id)) return <main className="page"><h1>Unknown mission</h1><p>No mission is called “{id}”.</p><Link to="/">Return to the atlas</Link></main>
+  return <Stage key={id} mission={missionById(id)} />
+}
+
+function Stage({ mission }: { mission: Mission }) {
+  useConnection(mission.id)
+  const { frame, journal, ready, notice, busy, hash } = useWorld()
+  const w = frame.world
+  const reduced = usePrefs(s => s.reduced)
+  const views = viewsFor[mission.world]
+  const [view, setView] = useState<View>(views[0])
+  const [drawer, setDrawer] = useState<Drawer>('')
+  const [selected, setSelected] = useState('')
+  const [focus, setFocus] = useState('')
+  const [xray, setXray] = useState(false)
+  const [trace, setTrace] = useState(mission.id === 'packet-patrol')
+  const [follow, setFollow] = useState(false)
+  const [play, setPlay] = useState(true)
+  const [suggestion, setSuggestion] = useState('')
+  const [requestId, setRequestId] = useState<number | null>(null)
+  const [fallback, setFallback] = useState('')
+  const [card, setCard] = useState(false)
+  const opener = useRef<HTMLElement | null>(null)
+  const lastSeq = useRef(-1)
+
+  const live = journal.cursor === journal.ops.length
+  const running = play && ready && busy && live && journal.cursor < 2000
+  useEffect(() => {
+    if (!running) return
+    const t = setInterval(() => { if (!document.hidden) act({ type: 'step' }) }, reduced ? 1100 : 850)
+    return () => clearInterval(t)
+  }, [running, reduced])
+
+  // Event-linked camera: while following, focus the entity named by each new event.
+  const latest = w.events.at(-1)
+  useEffect(() => {
+    if (!ready) return
+    const seq = latest?.seq ?? 0
+    if (seq === lastSeq.current) return
+    const first = lastSeq.current < 0
+    lastSeq.current = seq
+    if (!follow || first || !latest) return
+    const v = viewOfEvent(latest)
+    if (v !== view && views.includes(v) && view !== 'resources' && view !== '3d') setView(v)
+    setFocus(focusTarget(w, latest.target))
+  }, [latest, follow, w, ready, view, views])
+
+  const openDrawer = (d: Drawer) => { opener.current = document.activeElement as HTMLElement; setDrawer(cur => cur === d ? '' : d) }
+  const close = () => { setDrawer(''); setSelected(''); opener.current?.focus() }
+  const select = (id: string) => { opener.current = document.activeElement as HTMLElement; setSelected(id); setDrawer('inspector') }
+  const suggest = (cmd: string) => { setSuggestion(''); setTimeout(() => setSuggestion(cmd), 0); setDrawer('terminal') }
+
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement
+      if (e.metaKey || e.ctrlKey || e.altKey) return
+      if (t.closest('input,textarea,select,[contenteditable],.cm-editor')) { if (e.key === 'Escape') close(); return }
+      if (e.key === 'Escape') close()
+      else if (e.key === ' ' && (t === document.body || t.classList.contains('stage-canvas'))) { e.preventDefault(); setPlay(p => !p) }
+      else if (e.key === '.') { setPlay(false); act({ type: 'step' }) }
+      else if (e.key === ',') { const c = useWorld.getState().journal.cursor; if (c > 0) { setPlay(false); seek(c - 1) } }
+      else if (e.key === '`') { e.preventDefault(); openDrawer('terminal') }
+      else if (e.key === 'x') setXray(v => !v)
+      else if (e.key === 'p') setTrace(v => !v)
+      else if (e.key === 'f') setFollow(v => !v)
+      else if (e.key === '?') openDrawer('keys')
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  })
+
+  const request = (requestId !== null ? w.requests.find(r => r.id === requestId) : undefined) ?? w.requests.at(-1) ?? null
+  const rp = { selected, onSelect: select, xray, trace, focus, reduced }
+  const world = worlds.find(x => x.id === mission.world)!
+  const done = frame.progress.filter(Boolean).length
+  const activeFaults = mission.faults.filter(f => faultActive(w, f))
+  const status = !ready ? 'loading' : running ? 'reconciling' : !live ? 'rewound (viewing the past)' : busy ? 'paused, work pending' : 'converged'
+
+  return <main className="stage" id="main">
+    <div className="stage-bar">
+      <Link className="back" to={'/world/' + mission.world}><ChevronLeft size={16} /> {world.name}</Link>
+      <h1>{mission.title}</h1>
+      <span className="pill" aria-label={`${done} of ${mission.steps.length} objectives complete`}>{mission.id === 'sandbox' ? 'Sandbox' : done + '/' + mission.steps.length + ' objectives'}</span>
+      <div className="view-tabs" role="tablist" aria-label="World view">
+        {views.map(v => <button key={v} role="tab" aria-selected={view === v} onClick={() => { setView(v); setFallback(''); setFocus('') }}>{v === '3d' ? <Box size={14} /> : v === 'resources' ? <Layers3 size={14} /> : <Waypoints size={14} />} {viewNames[v]}</button>)}
+      </div>
+      <div className="lenses" aria-label="Lenses">
+        <button aria-pressed={xray} onClick={() => setXray(!xray)} title="X-ray: show IPs, revisions, diffs and provenance (x)"><ScanLine size={15} /> X-ray</button>
+        <button aria-pressed={trace} onClick={() => setTrace(!trace)} title="Packet trace (p)"><Radio size={15} /> Trace</button>
+        <button aria-pressed={follow} onClick={() => { setFollow(!follow); if (follow) setFocus('') }} title="Camera follows events (f)"><Crosshair size={15} /> Follow</button>
+      </div>
+    </div>
+    {notice && <p role="alert" className="notice">{notice} <button className="ghost" aria-label="Dismiss notice" onClick={clearNotice}><X size={14} /></button></p>}
+
+    <section className="stage-canvas" tabIndex={-1} aria-label={viewNames[view] + ' view'}>
+      <div className={'canvas-host' + (view === 'resources' ? ' scroll' : '')}>
+        {view === 'city' && <City world={w} request={request} {...rp} />}
+        {view === 'railway' && <Railway world={w} {...rp} />}
+        {view === 'factory' && <Factory world={w} {...rp} />}
+        {view === 'resources' && <Resources world={w} />}
+        {view === '3d' && <Suspense fallback={<p className="muted center">Loading 3D renderer…</p>}>
+          <Scene nodes={w.nodes.map(n => ({ name: n.name, online: n.disconnected === null, pods: w.pods.filter(p => p.node === n.name).length }))} onSelect={name => select('node/' + name)} onFallback={() => { setView('city'); setFallback('WebGL is unavailable here, so the 2.5D city is shown instead. Every mission works in 2.5D.') }} />
+        </Suspense>}
+      </div>
+      <MissionCard mission={mission} frame={frame} onSuggest={suggest} collapsed={card} setCollapsed={setCard} />
+      <div className="overlay-stack">
+        {fallback && <p className="overlay-note" role="status">{fallback}</p>}
+        {focus && <button className="overlay-focus" onClick={() => setFocus('')}><Eye size={14} /> Focused on {entityLabel(focus)}. Show all</button>}
+        {trace && view === 'city' && <aside className="trace-card" aria-label="Packet trace">
+          <h2><Radio size={14} /> Packet trace</h2>
+          {request ? <>
+            <label>Request <select value={request.id} onChange={e => setRequestId(+e.target.value)}>{w.requests.slice(-8).reverse().map(r => <option key={r.id} value={r.id}>#{r.id} · T{r.tick} · {r.service} · {r.ok ? 'served' : 'failed'}</option>)}</select></label>
+            <ol>{request.hops.map((h, i) => <li key={i}>{h}</li>)}{!request.ok && <li className="bad">✕ {request.reason}</li>}</ol>
+          </> : <p className="muted">No requests yet. Run <code>curl http://SERVICE</code> in the terminal.</p>}
+        </aside>}
+      </div>
+      {latest && <button className="ticker" onClick={() => { const v = viewOfEvent(latest); if (views.includes(v)) setView(v); setFocus(focusTarget(w, latest.target)) }} title="Focus the object of the latest event">
+        <code>T{latest.tick}</code> <b>{latest.type}</b> <span>{latest.text}</span>
+      </button>}
+      <p className="sr-only" aria-live="polite">{follow && latest ? `Tick ${latest.tick}: ${latest.text}` : ''}</p>
+    </section>
+
+    <div className="timeline" role="group" aria-label="Timeline controls">
+      <button aria-label="Rewind to start" disabled={!ready || journal.cursor === 0} onClick={() => { setPlay(false); seek(0) }}><Rewind size={15} /></button>
+      <button aria-label="Back one operation" disabled={!ready || journal.cursor === 0} onClick={() => { setPlay(false); seek(journal.cursor - 1) }}><SkipBack size={15} /></button>
+      <button className="primary" disabled={!ready} onClick={() => setPlay(!play)}>{play ? <Pause size={15} /> : <Play size={15} />} <span className="btn-label">{play ? 'Pause clock' : 'Play clock'}</span></button>
+      <button disabled={!ready} onClick={() => { setPlay(false); act({ type: 'step' }) }}><SkipForward size={15} /> <span className="btn-label">Step tick</span></button>
+      <input aria-label="Timeline position (operations)" type="range" min={0} max={journal.ops.length} value={journal.cursor} onChange={e => { setPlay(false); seek(+e.target.value) }} />
+      <span className="mono" aria-live="off">op {journal.cursor}/{journal.ops.length} · tick {w.tick} · {status} · state #{hash || '…'}</span>
+      {!live && <button onClick={() => seek(journal.ops.length)}><FastForward size={15} /> <span className="btn-label">Return to latest</span></button>}
+    </div>
+
+    <nav className="dock" aria-label="Tools">
+      <button aria-pressed={drawer === 'terminal'} onClick={() => openDrawer('terminal')}><SquareTerminal size={16} /> Terminal</button>
+      <button aria-pressed={drawer === 'files'} onClick={() => openDrawer('files')}><FileCode size={16} /> Files</button>
+      <button aria-pressed={drawer === 'events'} onClick={() => openDrawer('events')}><Radio size={16} /> Events</button>
+      {mission.faults.length > 0 && <button aria-pressed={drawer === 'faults'} onClick={() => openDrawer('faults')}><TriangleAlert size={16} /> Faults{activeFaults.length ? ' (' + activeFaults.length + ' active)' : ''}</button>}
+      <button aria-pressed={drawer === 'whatif'} onClick={() => openDrawer('whatif')}><GitCompareArrows size={16} /> What-if</button>
+      <button aria-pressed={drawer === 'keys'} onClick={() => openDrawer('keys')}><Keyboard size={16} /> Keys</button>
+      <button onClick={() => { if (confirm('Reset this mission to its starting state? The timeline is discarded.')) { setPlay(false); setSelected(''); setFocus(''); reset() } }}><RotateCcw size={15} /> Reset world</button>
+    </nav>
+
+    {drawer && <section className={'drawer drawer-' + drawer} aria-label={drawer === 'inspector' ? 'Inspector: ' + entityLabel(selected) : drawerTitle[drawer]}>
+      <div className="drawer-title">
+        <h2>{drawer === 'inspector' ? entityLabel(selected) : drawerTitle[drawer]}</h2>
+        <button className="ghost" aria-label="Close drawer" onClick={close}><X size={18} /></button>
+      </div>
+      <Suspense fallback={<p className="muted">Opening…</p>}>
+        {drawer === 'terminal' && <Terminal suggestion={suggestion} />}
+        {drawer === 'files' && <Editor onRun={suggest} />}
+        {drawer === 'whatif' && <WhatIf faults={mission.faults} />}
+      </Suspense>
+      {drawer === 'inspector' && selected && <Inspector world={w} id={selected} onFocus={() => setFocus(selected)} onTerminal={suggest} />}
+      {drawer === 'events' && <ol className="events">{w.events.slice().reverse().map(e => <li key={e.seq}>
+        <button className="ghost" onClick={() => { const v = viewOfEvent(e); if (views.includes(v)) setView(v); setFocus(focusTarget(w, e.target)) }}><code>T{e.tick}</code> <span className={'tag ' + e.world}>{e.world}</span> <b>{e.type}</b> {e.text}</button>
+      </li>)}{!w.events.length && <li className="muted">No events yet.</li>}</ol>}
+      {drawer === 'faults' && <ul className="faults">{mission.faults.map(f => {
+        const on = faultActive(w, f)
+        return <li key={f.label}>
+          <div><b>{f.label}</b>{on && <span className="tag bad">active</span>}<p className="muted">{f.explain}</p></div>
+          {on ? <button disabled={!ready} onClick={() => act({ type: 'fault', kind: clearKind[f.kind], target: f.target })}>Clear fault</button>
+            : <button className="danger" disabled={!ready} onClick={() => act({ type: 'fault', kind: f.kind, target: f.target })}>Inject</button>}
+        </li>
+      })}</ul>}
+      {drawer === 'keys' && <dl className="keys">
+        {[['Space', 'Play or pause the clock'], ['.', 'Advance one tick'], [',', 'Back one operation'], ['`', 'Open the terminal'], ['x', 'Toggle X-ray labels'], ['p', 'Toggle packet trace'], ['f', 'Toggle camera follow'], ['Tab, Enter', 'Move between and select objects on the map'], ['Escape', 'Close the drawer'], ['↑ ↓, Tab', 'Terminal history and completion']].map(([k, v]) => <div key={k}><dt><kbd>{k}</kbd></dt><dd>{v}</dd></div>)}
+      </dl>}
+    </section>}
+  </main>
 }
