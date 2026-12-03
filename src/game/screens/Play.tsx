@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Board, type BoardLayers } from '../Board'
 import { arc, ctrlBottom, LAY, nodeTop, route, trunk, type Mode } from '../layout'
@@ -58,16 +58,20 @@ export default function Play() {
   const gateRes = useRef<(() => void) | null>(null)
   const live = useRef({ speed, step, mode })
   live.current = { speed, step, mode }
+  const timers = useRef(new Set<number>())
+  const later = (fn: () => void, ms: number) => { const t = window.setTimeout(() => { timers.current.delete(t); fn() }, ms); timers.current.add(t) }
 
   useEffect(() => {
-    const c = new AbortController()
+    const c = new AbortController(), ts = timers.current
     ctl.current = c
-    return () => c.abort()
+    return () => { c.abort(); ts.forEach(clearTimeout); ts.clear() }
   }, [])
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = cardRef.current
     if (!el) return
-    const ro = new ResizeObserver(() => setMode(el.clientWidth && el.clientWidth < 640 ? 'port' : 'land'))
+    const fit = () => setMode(el.clientWidth && el.clientWidth < 640 ? 'port' : 'land')
+    fit()
+    const ro = new ResizeObserver(fit)
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
@@ -154,10 +158,10 @@ export default function Play() {
       }
       case 'incident':
         setFlash(f => f + 1); setPager(true); sfx('alarm')
-        setTimeout(() => setPager(false), 6000)
+        later(() => setPager(false), 6000)
         return
       case 'heart': sfx('bad'); setFlash(f => f + 1); setHit(s.hearts); return
-      case 'reveal': setReveal({ good: e.good, text: e.text }); setTimeout(() => setReveal(null), 2800); if (e.good) sfx('ok'); return
+      case 'reveal': setReveal({ good: e.good, text: e.text }); later(() => setReveal(null), 2800); if (e.good) sfx('ok'); return
       case 'xp': gainXP(e.n, sayRef.current); return
       case 'badge': giveBadge(e.id); return
       case 'daily': bumpQuest(e.key); return

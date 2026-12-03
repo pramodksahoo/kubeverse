@@ -100,8 +100,7 @@ export const runWhatIf = (ops: Op[], ticks: number) => send({ kind: 'whatif', op
 export const clearNotice = () => useWorld.setState({ notice: '' })
 
 /** Asks before an action would discard the rewound part of the timeline. */
-export let confirmBranch: () => boolean = () => confirm('You rewound the timeline. Continue from here and discard the later operations?')
-export function setBranchConfirm(fn: () => boolean) { confirmBranch = fn }
+const confirmBranch = () => confirm('You rewound the timeline. Continue from here and discard the later operations?')
 
 export function useConnection(mission: string) {
   useEffect(() => {

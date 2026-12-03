@@ -174,7 +174,7 @@ export default function Architecture() {
         if (sig.aborted || f.rev || !/^(rp|cp)\d_\d$/.test(f.e)) return
         const pod = before.pods.find(p => p.node === +f.e[2] && p.slot === +f.e[4])
         const g = pod && svg.current?.querySelector(`.pod[data-n="${pod.name}"]`)
-        if (g) { g.classList.add('bump'); setTimeout(() => g.classList.remove('bump'), 420) }
+        if (g) { g.classList.add('bump'); void sleep(sig, 420).then(() => g.classList.remove('bump')) }
       }) : Promise.resolve()))
       if (sig.aborted) return
       setV(p => { const edges = { ...p.edges }; for (const f of grp) edges[f.e] = { on: false, k: f.k }; return { ...p, edges } })
@@ -327,11 +327,11 @@ export default function Architecture() {
         <section className="panel ar-card" aria-live="polite" aria-label="Narrator">
           {!st ? <>
             <div className="ar-n"><span>{sc.title}</span><span>{N} steps</span></div>
-            <h3>{sc.cmd}</h3>
+            <h2>{sc.cmd}</h2>
             <p>{sc.desc}. Press <b>Play</b> to watch it run, or step through with the arrow keys. The narration, the inside view and the cluster state follow along.</p>
           </> : <>
             <div className="ar-n"><span>Step {i + 1} of {N}</span><span>{sc.title}</span></div>
-            <h3>{st.t}</h3>
+            <h2>{st.t}</h2>
             <p>{st.say}</p>
             {st.pl && <div className="pl">{st.pl}</div>}
             {st.deep && <details open={deep} onToggle={e => setDeep((e.currentTarget as HTMLDetailsElement).open)}><summary>Under the hood</summary><p>{st.deep}</p></details>}
