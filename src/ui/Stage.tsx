@@ -13,6 +13,8 @@ import Inspector from './Inspector'
 import Resources from './Resources'
 import { clearKind, entityLabel, faultActive, focusTarget } from './entities'
 import { usePrefs } from './prefs'
+import { Icon } from '../game/Icon'
+import { lineFor } from '../game/lines'
 import type { SimEvent } from '../sim/model'
 
 const Scene = lazy(() => import('../render/Scene3D'))
@@ -31,7 +33,7 @@ const drawerTitle: Record<Exclude<Drawer, ''>, string> = { terminal: 'Terminal',
 
 export function StageRoute() {
   const { id = '' } = useParams()
-  if (!missions.some(m => m.id === id)) return <main className="page"><h1>Unknown mission</h1><p>No mission is called “{id}”.</p><Link to="/atlas">Return to the atlas</Link></main>
+  if (!missions.some(m => m.id === id)) return <main className="wrap screen" id="main" tabIndex={-1}><h1>Unknown mission</h1><p>No mission is called “{id}”.</p><Link to="/atlas">Return to the atlas</Link></main>
   return <Stage key={id} mission={missionById(id)} />
 }
 
@@ -115,95 +117,115 @@ function Stage({ mission }: { mission: Mission }) {
   }, [complete, mission])
   const status = !ready ? 'loading' : running ? 'reconciling' : !live ? 'rewound (viewing the past)' : busy ? 'paused, work pending' : 'converged'
 
-  return <main className="stage" id="main">
-    <div className="stage-bar">
-      <Link className="back" to={'/world/' + mission.world}><ChevronLeft size={16} /> {world.name}</Link>
-      <h1>{mission.title}</h1>
-      <span className="pill" aria-label={`${done} of ${mission.steps.length} objectives complete`}>{mission.id === 'sandbox' ? 'Sandbox' : done + '/' + mission.steps.length + ' objectives'}</span>
-      <div className="view-tabs" role="tablist" aria-label="World view">
-        {views.map(v => <button key={v} role="tab" aria-selected={view === v} onClick={() => { setView(v); setFallback(''); setFocus('') }}>{v === '3d' ? <Box size={14} /> : v === 'resources' ? <Layers3 size={14} /> : <Waypoints size={14} />} {viewNames[v]}</button>)}
+  const ln = lineFor(mission.world)
+  const pips = mission.steps.map((_, i) => frame.progress[i] ? 'on' : i === done && !complete ? 'cur' : '')
+  const traceCard = trace && view === 'city' && <section className="panel trace-card" aria-label="Packet trace">
+    <h2 className="card-h"><span><Icon name="route" />Packet trace</span></h2>
+    {request ? <>
+      <label className="field">Request <select value={request.id} onChange={e => setRequestId(+e.target.value)}>{w.requests.slice(-8).reverse().map(r => <option key={r.id} value={r.id}>#{r.id} · T{r.tick} · {r.service} · {r.ok ? 'served' : 'failed'}</option>)}</select></label>
+      <ol className="hops">{request.hops.map((h, i) => <li key={i}>{h}</li>)}{!request.ok && <li className="bad">✕ {request.reason}</li>}</ol>
+    </> : <p className="muted">No requests yet. Run <code>curl http://SERVICE</code> in the terminal.</p>}
+  </section>
+
+  return <main className={'wrap screen stage ' + ln.id} id="main" tabIndex={-1}>
+    <div className="obj stage-hud">
+      <span className={'line-tile ' + ln.id} aria-hidden="true"><Icon name={ln.id === 'argo' ? 'loop' : ln.id === 'helm' ? 'helm' : ln.id === 'junc' ? 'hub' : 'cluster'} /></span>
+      <div className="say">
+        <div className="k"><Link className="back" to={'/world/' + mission.world}><ChevronLeft size={14} aria-hidden="true" />{world.name}</Link>{mission.id !== 'sandbox' && <span className="pips" aria-hidden="true">{pips.map((c, i) => <i key={i} className={c} />)}</span>}</div>
+        <h1 className="t">{mission.title}</h1>
       </div>
-      <div className="lenses" aria-label="Lenses">
-        <button aria-pressed={xray} onClick={() => setXray(!xray)} title="X-ray: show IPs, revisions, diffs and provenance (x)"><ScanLine size={15} /> X-ray</button>
-        <button aria-pressed={trace} onClick={() => setTrace(!trace)} title="Packet trace (p)"><Radio size={15} /> Trace</button>
-        <button aria-pressed={follow} onClick={() => { setFollow(!follow); if (follow) setFocus('') }} title="Camera follows events (f)"><Crosshair size={15} /> Follow</button>
+      <span className="tag gold pill" aria-label={`${done} of ${mission.steps.length} objectives complete`}>{mission.id === 'sandbox' ? 'Sandbox' : done + '/' + mission.steps.length + ' objectives'}</span>
+      <div className="hud-tools">
+        <div className="seg view-tabs" role="tablist" aria-label="World view">
+          {views.map(v => <button key={v} role="tab" aria-selected={view === v} onClick={() => { setView(v); setFallback(''); setFocus('') }}>{v === '3d' ? <Box size={14} /> : v === 'resources' ? <Layers3 size={14} /> : <Waypoints size={14} />} {viewNames[v]}</button>)}
+        </div>
+        <div className="seg lenses" role="group" aria-label="Lenses">
+          <button aria-pressed={xray} onClick={() => setXray(!xray)} title="X-ray: show IPs, revisions, diffs and provenance (x)"><ScanLine size={15} /> X-ray</button>
+          <button aria-pressed={trace} onClick={() => setTrace(!trace)} title="Packet trace (p)"><Radio size={15} /> Trace</button>
+          <button aria-pressed={follow} onClick={() => { setFollow(!follow); if (follow) setFocus('') }} title="Camera follows events (f)"><Crosshair size={15} /> Follow</button>
+        </div>
       </div>
     </div>
-    {notice && <p role="alert" className="notice">{notice} <button className="ghost" aria-label="Dismiss notice" onClick={clearNotice}><X size={14} /></button></p>}
+    {notice && <p role="alert" className="notice">{notice} <button className="btn ghost sm" aria-label="Dismiss notice" onClick={clearNotice}><X size={14} /></button></p>}
 
-    <section className="stage-canvas" tabIndex={-1} aria-label={viewNames[view] + ' view'}>
-      <div className={'canvas-host' + (view === 'resources' ? ' scroll' : '')}>
-        {view === 'city' && <City world={w} request={request} {...rp} />}
-        {view === 'railway' && <Railway world={w} {...rp} />}
-        {view === 'factory' && <Factory world={w} {...rp} />}
-        {view === 'resources' && <Resources world={w} />}
-        {view === '3d' && <Suspense fallback={<p className="muted center">Loading 3D renderer…</p>}>
-          <Scene nodes={w.nodes.map(n => ({ name: n.name, online: n.disconnected === null, pods: w.pods.filter(p => p.node === n.name).length }))} onSelect={name => select('node/' + name)} onFallback={() => { setView('city'); setFallback('WebGL is unavailable here, so the 2.5D city is shown instead. Every mission works in 2.5D.') }} />
-        </Suspense>}
-      </div>
-      <MissionCard mission={mission} frame={frame} onSuggest={suggest} collapsed={card} setCollapsed={setCard} />
-      <div className="overlay-stack">
-        {fallback && <p className="overlay-note" role="status">{fallback}</p>}
-        {focus && <button className="overlay-focus" onClick={() => setFocus('')}><Eye size={14} /> Focused on {entityLabel(focus)}. Show all</button>}
-        {trace && view === 'city' && <aside className="trace-card" aria-label="Packet trace">
-          <h2><Radio size={14} /> Packet trace</h2>
-          {request ? <>
-            <label>Request <select value={request.id} onChange={e => setRequestId(+e.target.value)}>{w.requests.slice(-8).reverse().map(r => <option key={r.id} value={r.id}>#{r.id} · T{r.tick} · {r.service} · {r.ok ? 'served' : 'failed'}</option>)}</select></label>
-            <ol>{request.hops.map((h, i) => <li key={i}>{h}</li>)}{!request.ok && <li className="bad">✕ {request.reason}</li>}</ol>
-          </> : <p className="muted">No requests yet. Run <code>curl http://SERVICE</code> in the terminal.</p>}
-        </aside>}
-      </div>
-      {latest && <button className="ticker" onClick={() => { const v = viewOfEvent(latest); if (views.includes(v)) setView(v); setFocus(focusTarget(w, latest.target)) }} title="Focus the object of the latest event">
-        <code>T{latest.tick}</code> <b>{latest.type}</b> <span>{latest.text}</span>
-      </button>}
-      <p className="sr-only" aria-live="polite">{follow && latest ? `Tick ${latest.tick}: ${latest.text}` : ''}</p>
-    </section>
+    <div className="stage-main">
+      <div className="stage-col">
+        <div className="canvas-wrap">
+        <section className="board-card stage-canvas" tabIndex={-1} aria-label={viewNames[view] + ' view'}>
+          <div className={'canvas-host' + (view === 'resources' ? ' scroll' : '')}>
+            {view === 'city' && <City world={w} request={request} {...rp} />}
+            {view === 'railway' && <Railway world={w} {...rp} />}
+            {view === 'factory' && <Factory world={w} {...rp} />}
+            {view === 'resources' && <Resources world={w} />}
+            {view === '3d' && <Suspense fallback={<p className="muted center">Loading 3D renderer…</p>}>
+              <Scene nodes={w.nodes.map(n => ({ name: n.name, online: n.disconnected === null, pods: w.pods.filter(p => p.node === n.name).length }))} onSelect={name => select('node/' + name)} onFallback={() => { setView('city'); setFallback('WebGL is unavailable here, so the 2.5D city is shown instead. Every mission works in 2.5D.') }} />
+            </Suspense>}
+          </div>
+          <div className="overlay-stack">
+            {fallback && <p className="overlay-note" role="status">{fallback}</p>}
+            {focus && <button className="btn sm overlay-focus" onClick={() => setFocus('')}><Eye size={14} /> Focused on {entityLabel(focus)}. Show all</button>}
+          </div>
+          {latest && <button className="ticker" onClick={() => { const v = viewOfEvent(latest); if (views.includes(v)) setView(v); setFocus(focusTarget(w, latest.target)) }} title="Focus the object of the latest event">
+            <code>T{latest.tick}</code> <b>{latest.type}</b> <span>{latest.text}</span>
+          </button>}
+          <p className="sr" aria-live="polite">{follow && latest ? `Tick ${latest.tick}: ${latest.text}` : ''}</p>
+        </section>
+      {drawer && <section className={'panel drawer drawer-' + drawer} aria-label={drawer === 'inspector' ? 'Inspector: ' + entityLabel(selected) : drawerTitle[drawer]}>
+        <div className="drawer-title">
+          <h2>{drawer === 'inspector' ? entityLabel(selected) : drawerTitle[drawer]}</h2>
+          <button className="iconbtn" aria-label="Close drawer" onClick={close}><X size={18} /></button>
+        </div>
+        <div className="drawer-body">
+          <Suspense fallback={<p className="muted">Opening…</p>}>
+            {drawer === 'terminal' && <Terminal suggestion={suggestion} />}
+            {drawer === 'files' && <Editor onRun={suggest} />}
+            {drawer === 'whatif' && <WhatIf faults={mission.faults} />}
+          </Suspense>
+          {drawer === 'inspector' && selected && <Inspector world={w} id={selected} onFocus={() => setFocus(selected)} onTerminal={suggest} />}
+          {drawer === 'events' && <ol className="events">{w.events.slice().reverse().map(e => <li key={e.seq}>
+            <button onClick={() => { const v = viewOfEvent(e); if (views.includes(v)) setView(v); setFocus(focusTarget(w, e.target)) }}><code>T{e.tick}</code> <span className={'tag ' + lineFor(e.world).id}>{e.world}</span> <b>{e.type}</b> <span className="ev-t">{e.text}</span></button>
+          </li>)}{!w.events.length && <li className="muted">No events yet.</li>}</ol>}
+          {drawer === 'faults' && <ul className="faults">{mission.faults.map(f => {
+            const on = faultActive(w, f)
+            return <li key={f.label} className={on ? 'on' : ''}>
+              <div><b>{f.label}</b>{on && <span className="tag bad">active</span>}<p className="muted">{f.explain}</p></div>
+              {on ? <button className="btn sm" disabled={!ready} onClick={() => act({ type: 'fault', kind: clearKind[f.kind], target: f.target })}>Clear fault</button>
+                : <button className="btn sm danger" disabled={!ready} onClick={() => act({ type: 'fault', kind: f.kind, target: f.target })}><Icon name="zap" />Inject</button>}
+            </li>
+          })}</ul>}
+          {drawer === 'keys' && <dl className="keys">
+            {[['Space', 'Play or pause the clock'], ['.', 'Advance one tick'], [',', 'Back one operation'], ['`', 'Open the terminal'], ['x', 'Toggle X-ray labels'], ['p', 'Toggle packet trace'], ['f', 'Toggle camera follow'], ['Tab, Enter', 'Move between and select objects on the map'], ['Escape', 'Close the drawer'], ['↑ ↓, Tab', 'Terminal history and completion']].map(([k, v]) => <div key={k}><dt><kbd>{k}</kbd></dt><dd>{v}</dd></div>)}
+          </dl>}
+        </div>
+      </section>}
+        </div>
 
-    <div className="timeline" role="group" aria-label="Timeline controls">
-      <button aria-label="Rewind to start" disabled={!ready || journal.cursor === 0} onClick={() => { setPlay(false); seek(0) }}><Rewind size={15} /></button>
-      <button aria-label="Back one operation" disabled={!ready || journal.cursor === 0} onClick={() => { setPlay(false); seek(journal.cursor - 1) }}><SkipBack size={15} /></button>
-      <button className="primary" disabled={!ready} onClick={() => setPlay(!play)}>{play ? <Pause size={15} /> : <Play size={15} />} <span className="btn-label">{play ? 'Pause clock' : 'Play clock'}</span></button>
-      <button disabled={!ready} onClick={() => { setPlay(false); act({ type: 'step' }) }}><SkipForward size={15} /> <span className="btn-label">Step tick</span></button>
-      <input aria-label="Timeline position (operations)" type="range" min={0} max={journal.ops.length} value={journal.cursor} onChange={e => { setPlay(false); seek(+e.target.value) }} />
-      <span className="mono" aria-live="off">op {journal.cursor}/{journal.ops.length} · tick {w.tick} · {status} · state #{hash || '…'}</span>
-      {!live && <button onClick={() => seek(journal.ops.length)}><FastForward size={15} /> <span className="btn-label">Return to latest</span></button>}
+        <div className="panel timeline" role="group" aria-label="Timeline controls">
+          <button className="btn sm" aria-label="Rewind to start" disabled={!ready || journal.cursor === 0} onClick={() => { setPlay(false); seek(0) }}><Rewind size={15} /></button>
+          <button className="btn sm" aria-label="Back one operation" disabled={!ready || journal.cursor === 0} onClick={() => { setPlay(false); seek(journal.cursor - 1) }}><SkipBack size={15} /></button>
+          <button className="btn sm go" disabled={!ready} onClick={() => setPlay(!play)}>{play ? <Pause size={15} /> : <Play size={15} />} <span className="btn-label">{play ? 'Pause clock' : 'Play clock'}</span></button>
+          <button className="btn sm" disabled={!ready} onClick={() => { setPlay(false); act({ type: 'step' }) }}><SkipForward size={15} /> <span className="btn-label">Step tick</span></button>
+          <input aria-label="Timeline position (operations)" type="range" min={0} max={journal.ops.length} value={journal.cursor} onChange={e => { setPlay(false); seek(+e.target.value) }} />
+          <span className="mono tl-status" aria-live="off"><i className={'tl-dot ' + (running ? 'run' : !live ? 'past' : busy ? 'hold' : 'ok')} aria-hidden="true" />op {journal.cursor}/{journal.ops.length} · tick {w.tick} · {status} · state #{hash || '…'}</span>
+          {!live && <button className="btn sm" onClick={() => seek(journal.ops.length)}><FastForward size={15} /> <span className="btn-label">Return to latest</span></button>}
+        </div>
+
+        <nav className="dock" aria-label="Tools">
+          <button className="btn sm" aria-pressed={drawer === 'terminal'} onClick={() => openDrawer('terminal')}><SquareTerminal size={16} /> Terminal</button>
+          <button className="btn sm" aria-pressed={drawer === 'files'} onClick={() => openDrawer('files')}><FileCode size={16} /> Files</button>
+          <button className="btn sm" aria-pressed={drawer === 'events'} onClick={() => openDrawer('events')}><Radio size={16} /> Events</button>
+          {mission.faults.length > 0 && <button className={'btn sm' + (activeFaults.length ? ' hot' : '')} aria-pressed={drawer === 'faults'} onClick={() => openDrawer('faults')}><TriangleAlert size={16} /> Faults{activeFaults.length ? ' (' + activeFaults.length + ' active)' : ''}</button>}
+          <button className="btn sm" aria-pressed={drawer === 'whatif'} onClick={() => openDrawer('whatif')}><GitCompareArrows size={16} /> What-if</button>
+          <button className="btn sm" aria-pressed={drawer === 'keys'} onClick={() => openDrawer('keys')}><Keyboard size={16} /> Keys</button>
+          <button className="btn sm ghost" onClick={() => { if (confirm('Reset this mission to its starting state? The timeline is discarded.')) { setPlay(false); setSelected(''); setFocus(''); reset() } }}><RotateCcw size={15} /> Reset world</button>
+        </nav>
+      </div>
+
+      <aside className="stage-side">
+        <MissionCard mission={mission} frame={frame} onSuggest={suggest} collapsed={card} setCollapsed={setCard} line={ln.id} />
+        {traceCard}
+      </aside>
     </div>
 
-    <nav className="dock" aria-label="Tools">
-      <button aria-pressed={drawer === 'terminal'} onClick={() => openDrawer('terminal')}><SquareTerminal size={16} /> Terminal</button>
-      <button aria-pressed={drawer === 'files'} onClick={() => openDrawer('files')}><FileCode size={16} /> Files</button>
-      <button aria-pressed={drawer === 'events'} onClick={() => openDrawer('events')}><Radio size={16} /> Events</button>
-      {mission.faults.length > 0 && <button aria-pressed={drawer === 'faults'} onClick={() => openDrawer('faults')}><TriangleAlert size={16} /> Faults{activeFaults.length ? ' (' + activeFaults.length + ' active)' : ''}</button>}
-      <button aria-pressed={drawer === 'whatif'} onClick={() => openDrawer('whatif')}><GitCompareArrows size={16} /> What-if</button>
-      <button aria-pressed={drawer === 'keys'} onClick={() => openDrawer('keys')}><Keyboard size={16} /> Keys</button>
-      <button onClick={() => { if (confirm('Reset this mission to its starting state? The timeline is discarded.')) { setPlay(false); setSelected(''); setFocus(''); reset() } }}><RotateCcw size={15} /> Reset world</button>
-    </nav>
-
-    {drawer && <section className={'drawer drawer-' + drawer} aria-label={drawer === 'inspector' ? 'Inspector: ' + entityLabel(selected) : drawerTitle[drawer]}>
-      <div className="drawer-title">
-        <h2>{drawer === 'inspector' ? entityLabel(selected) : drawerTitle[drawer]}</h2>
-        <button className="ghost" aria-label="Close drawer" onClick={close}><X size={18} /></button>
-      </div>
-      <Suspense fallback={<p className="muted">Opening…</p>}>
-        {drawer === 'terminal' && <Terminal suggestion={suggestion} />}
-        {drawer === 'files' && <Editor onRun={suggest} />}
-        {drawer === 'whatif' && <WhatIf faults={mission.faults} />}
-      </Suspense>
-      {drawer === 'inspector' && selected && <Inspector world={w} id={selected} onFocus={() => setFocus(selected)} onTerminal={suggest} />}
-      {drawer === 'events' && <ol className="events">{w.events.slice().reverse().map(e => <li key={e.seq}>
-        <button className="ghost" onClick={() => { const v = viewOfEvent(e); if (views.includes(v)) setView(v); setFocus(focusTarget(w, e.target)) }}><code>T{e.tick}</code> <span className={'tag ' + e.world}>{e.world}</span> <b>{e.type}</b> {e.text}</button>
-      </li>)}{!w.events.length && <li className="muted">No events yet.</li>}</ol>}
-      {drawer === 'faults' && <ul className="faults">{mission.faults.map(f => {
-        const on = faultActive(w, f)
-        return <li key={f.label}>
-          <div><b>{f.label}</b>{on && <span className="tag bad">active</span>}<p className="muted">{f.explain}</p></div>
-          {on ? <button disabled={!ready} onClick={() => act({ type: 'fault', kind: clearKind[f.kind], target: f.target })}>Clear fault</button>
-            : <button className="danger" disabled={!ready} onClick={() => act({ type: 'fault', kind: f.kind, target: f.target })}>Inject</button>}
-        </li>
-      })}</ul>}
-      {drawer === 'keys' && <dl className="keys">
-        {[['Space', 'Play or pause the clock'], ['.', 'Advance one tick'], [',', 'Back one operation'], ['`', 'Open the terminal'], ['x', 'Toggle X-ray labels'], ['p', 'Toggle packet trace'], ['f', 'Toggle camera follow'], ['Tab, Enter', 'Move between and select objects on the map'], ['Escape', 'Close the drawer'], ['↑ ↓, Tab', 'Terminal history and completion']].map(([k, v]) => <div key={k}><dt><kbd>{k}</kbd></dt><dd>{v}</dd></div>)}
-      </dl>}
-    </section>}
   </main>
 }

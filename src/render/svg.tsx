@@ -14,13 +14,12 @@ export interface RendererProps {
 
 export const center = (r: Rect): [number, number] => [r.x + r.w / 2, r.y + r.h / 2]
 
-/** 2.5D block: front face, side face and top face derived from one rectangle so geometry stays tied to the layout. */
+/** 2.5D slab in the board style: a rounded top face over an offset side face, both from one layout rectangle. */
 export function Block({ r, depth = 10, top, front, side, dashed }: { r: Rect; depth?: number; top: string; front: string; side: string; dashed?: boolean }) {
-  const d = depth
-  return <g>
-    <polygon points={`${r.x},${r.y + r.h} ${r.x + r.w},${r.y + r.h} ${r.x + r.w + d},${r.y + r.h - d * .6} ${r.x + d},${r.y + r.h - d * .6}`} fill={front} opacity={.9} />
-    <polygon points={`${r.x + r.w},${r.y} ${r.x + r.w + d},${r.y - d * .6} ${r.x + r.w + d},${r.y + r.h - d * .6} ${r.x + r.w},${r.y + r.h}`} fill={side} />
-    <rect x={r.x} y={r.y} width={r.w} height={r.h} rx={4} fill={top} stroke={dashed ? 'var(--warn)' : 'none'} strokeDasharray={dashed ? '5 4' : undefined} strokeWidth={dashed ? 2 : 0} />
+  const d = Math.max(4, depth * .6), rx = Math.min(14, r.h / 3, r.w / 4)
+  return <g className="slab">
+    <rect x={r.x} y={r.y + d} width={r.w} height={r.h} rx={rx} fill={front} stroke={side} strokeWidth={1} />
+    <rect className="slab-top" x={r.x} y={r.y} width={r.w} height={r.h} rx={rx} fill={top} stroke={dashed ? 'var(--warn)' : 'var(--map-stroke)'} strokeDasharray={dashed ? '6 5' : undefined} strokeWidth={dashed ? 2.5 : 1} />
   </g>
 }
 

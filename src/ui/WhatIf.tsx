@@ -15,7 +15,7 @@ export default function WhatIfPanel({ faults }: { faults: FaultOffer[] }) {
     <div className="row">
       {faults.length > 0 && <label>Fault <select value={fault} onChange={e => setFault(+e.target.value)}><option value={-1}>none</option>{faults.map((f, i) => <option key={f.label} value={i}>{f.label}</option>)}</select></label>}
       <label>Ticks <input type="number" min={1} max={20} value={ticks} onChange={e => setTicks(Math.max(1, Math.min(20, +e.target.value || 1)))} /></label>
-      <button className="primary" disabled={!ready || !ops.length} onClick={() => runWhatIf(ops, ticks)}>Compare branches</button>
+      <button className="btn sm go" disabled={!ready || !ops.length} onClick={() => runWhatIf(ops, ticks)}>Compare branches</button>
     </div>
     {result && <div>
       {result.output.length > 0 && <ul className="plain">{result.output.map((o, i) => <li key={i}><code>{o}</code></li>)}</ul>}

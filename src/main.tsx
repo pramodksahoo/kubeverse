@@ -13,7 +13,6 @@ import '@fontsource-variable/figtree/wght.css'
 import '@fontsource-variable/jetbrains-mono/wght.css'
 import './styles/tokens.css'
 import './styles/night.css'
-import './styles/classic.css'
 import { toggleTheme, useTheme } from './theme'
 
 const Play = lazy(() => import('./game/screens/Play'))
@@ -99,8 +98,6 @@ function Shell({ children }: { children: ReactNode }) {
 
 const Loading = () => <main className="wrap screen" id="main" tabIndex={-1} aria-busy="true"><p className="muted">Loading…</p></main>
 
-const classic = (el: ReactNode) => <div className="classic">{el}</div>
-
 function App() {
   return <Shell>
     <Suspense fallback={<Loading />}><Routes>
@@ -110,12 +107,12 @@ function App() {
       <Route path="/trace" element={<TraceLab />} />
       <Route path="/rush" element={<Rush />} />
       <Route path="/architecture" element={<Architecture />} />
-      <Route path="/atlas" element={classic(<Atlas />)} />
-      <Route path="/missions" element={classic(<MissionIndex />)} />
-      <Route path="/world/:world" element={classic(<WorldIndex />)} />
-      <Route path="/mission/:id" element={classic(<StageRoute />)} />
-      <Route path="/practice" element={classic(<Exam />)} />
-      <Route path="/tokens" element={classic(<Tokens />)} />
+      <Route path="/atlas" element={<Atlas />} />
+      <Route path="/missions" element={<MissionIndex />} />
+      <Route path="/world/:world" element={<WorldIndex />} />
+      <Route path="/mission/:id" element={<StageRoute />} />
+      <Route path="/practice" element={<Exam />} />
+      <Route path="/tokens" element={<Tokens />} />
       <Route path="*" element={<main className="wrap screen" id="main" tabIndex={-1}><h1>Unknown stop</h1><p><Link to="/">Back to the campaign map</Link></p></main>} />
     </Routes></Suspense>
   </Shell>

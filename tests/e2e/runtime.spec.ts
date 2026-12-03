@@ -14,7 +14,7 @@ test('atlas and direct mission load only project assets', async ({ page, baseURL
     if (url.origin !== root.origin || !url.pathname.startsWith(root.pathname)) failures.push(request.url());
   });
   await page.goto('#/atlas');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Operate a living platform');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('World atlas');
   await capture(page, info, 'atlas');
   await open(page, mission);
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

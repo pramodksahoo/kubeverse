@@ -28,9 +28,9 @@ export default function Editor({ onRun }: { onRun: (cmd: string) => void }) {
     </div>
     <div className="editor" ref={host} />
     <div className="row">
-      <button className="primary" disabled={draft === saved || draft.length > 16000} onClick={() => act({ type: 'save', path, text: draft })}>Save file</button>
-      {!inRepo && !chart && <button disabled={draft !== saved} onClick={() => onRun('kubectl apply -f ' + rel)}>Apply with kubectl</button>}
-      {inRepo && <button disabled={draft !== saved} onClick={() => onRun('git status')}>Review in terminal (git status)</button>}
+      <button className="btn sm go" disabled={draft === saved || draft.length > 16000} onClick={() => act({ type: 'save', path, text: draft })}>Save file</button>
+      {!inRepo && !chart && <button className="btn sm" disabled={draft !== saved} onClick={() => onRun('kubectl apply -f ' + rel)}>Apply with kubectl</button>}
+      {inRepo && <button className="btn sm" disabled={draft !== saved} onClick={() => onRun('git status')}>Review in terminal (git status)</button>}
       <span className="muted">{inRepo ? 'Repository file: commit and push so Argo CD can see it.' : chart ? 'Chart file: render with helm template.' : 'Saving changes only the file. Nothing is applied until you run a command.'}</span>
     </div>
   </div>
