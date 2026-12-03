@@ -86,7 +86,7 @@ test('pager rush is keyboard playable and scores honestly', async ({ page }) => 
 });
 
 for (const theme of ['dark', 'light'] as const) {
-  for (const [name, path] of [['campaign', './'], ['play', '#/play'], ['trace lab', '#/trace'], ['pager rush', '#/rush']]) {
+  for (const [name, path] of [['campaign', './'], ['play', '#/play'], ['trace lab', '#/trace'], ['pager rush', '#/rush'], ['architecture', '#/architecture']]) {
     test(`${name} meets automated WCAG A and AA checks in the ${theme} theme`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: theme });
       await page.goto(path);
@@ -100,7 +100,7 @@ for (const theme of ['dark', 'light'] as const) {
 for (const width of [1440, 1024, 768, 390]) {
   test(`game screens have no horizontal scroll at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
-    for (const path of ['./', '#/play', '#/trace', '#/rush']) {
+    for (const path of ['./', '#/play', '#/trace', '#/rush', '#/architecture']) {
       await page.goto(path);
       await expect(page.getByRole('heading', { level: 1 }).first()).toBeAttached();
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), { message: path }).toBe(true);
