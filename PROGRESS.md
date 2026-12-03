@@ -25,12 +25,14 @@ npx playwright test -> 144 passed (1.6m)   [68 existing e2e + 76 baseline across
 ```
 
 ## Phase 1: Design system, palette and themes
-- [ ] 1.1 Token file with every reference token (dark, system-light, forced light)
-- [ ] 1.2 Self-hosted fonts (Unbounded, Figtree, JetBrains Mono)
-- [ ] 1.3 Theme logic (`kv-theme`, inline head script, `theming` class) + unit tests
-- [ ] 1.4 Replace literal colours in existing UI with tokens; hex-literal guard test
-- [ ] 1.5 Token page (`/tokens`) showing every token in both themes
-- [ ] 1.6 Gate: axe zero serious/critical in both themes; toggle works on every route
+- [x] 1.1 Token file with every reference token (dark, system-light, forced light): `src/styles/tokens.css`, plus world (`--w-*`), WebGL (`--w3-*`), terminal, type and spacing scales. Any element with `data-theme` re-themes its subtree (D7).
+- [x] 1.2 Self-hosted fonts via pinned Fontsource packages, bundled by Vite (D4)
+- [x] 1.3 Theme logic in `src/theme.ts` (`kv-theme`, inline head script, `theming` class); `tests/unit/theme.test.ts` covers system default, saved choice, unknown value and blocked storage
+- [x] 1.4 Literal colours replaced in the renders, Scene3D (runtime token read, D8) and the legacy sheet (now `classic.css`, scoped under `.classic`); `tests/unit/tokens.test.ts` guards hex/rgb literals and undefined `var()` names
+- [x] 1.5 Token page at `#/tokens` with both themes side by side
+- [x] 1.6 Gate: axe WCAG A/AA runs for atlas, mission stage and practice in dark and light (0 violations); toggle e2e checks override and reload
+
+Phase 1 gate evidence: `npm run lint` and `npm run typecheck` clean; unit 31 passed; content 14 passed; build OK; `npx playwright test` 160 passed (1.7m, chromium + mobile). Fixed during the gate: active nav link contrast in light (accent text on accent tint was below 4.5:1), and Railway sync labels now use ink tokens instead of pastel block tokens.
 
 ## Phase 2: Logo and brand assets
 - [ ] 2.1 K metro mark geometry + `<Logo variant size />`

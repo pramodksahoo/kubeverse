@@ -16,7 +16,16 @@ Both keys are read and written inside try/catch; blocked storage falls back to m
 The brief says "finishing a station unlocks the next"; `AGENTS.md` forbids mandatory lesson locks. Stations show the reference's locked state (lock icon, "Finish X first") as the recommended order, but the briefing always offers "Play anyway". Nothing is unreachable.
 
 ## D4. Self-hosted fonts
-The reference loads Google Fonts. The app self-hosts Unbounded, Figtree and JetBrains Mono (all SIL Open Font License 1.1) as WOFF2 files under `public/fonts/`, with `font-display: swap` and fallback stacks. No runtime third-party requests.
+The reference loads Google Fonts. The app self-hosts Unbounded, Figtree and JetBrains Mono (all SIL Open Font License 1.1) through the pinned Fontsource npm packages `@fontsource-variable/unbounded`, `figtree` and `jetbrains-mono` (5.3.0). Vite bundles the WOFF2 subsets into `dist/assets/`, so they are still served from `/kubeverse/` with `font-display: swap` and fallback stacks. No runtime third-party requests. The packages are easier to update and audit than hand-copied files.
 
 ## D5. Baseline tests live in `tests/baseline/` and run in the main Playwright config
 `playwright.config.ts` now uses `testDir: ./tests` with a `testMatch` for `e2e/` and `baseline/` specs so one command runs both.
+
+## D6. Baseline screenshots are opt-in
+Writing PNGs on every Playwright run dirtied the tree. The baseline spec still checks HTTP 200 and console errors on every run, but only writes screenshots when `KUBEVERSE_BASELINE_SHOTS=1`.
+
+## D7. Token layering and legacy styles
+`src/styles/tokens.css` is the only file with literal colours (guarded by `tests/unit/tokens.test.ts`). `night.css` is the ported reference component sheet. The old mission-stage sheet became `classic.css` with every rule scoped under `.classic`, so its global `button`/`h1`/`kbd` rules cannot leak into the new screens. Reference classes that clashed with legacy names were renamed in the port: `.row` → `.tr-row` (Trace Lab), `.keys` → `.ar-keys` (Architecture), `.skip` → `.mascot` (Campaign mascot); the skip link is `.skip-link`. Reference `--on-gold` was used but never defined, so it is defined as a dark ink.
+
+## D8. World and WebGL palettes
+City, Railway and Factory blocks use `--w-*` tokens. Block tops stay pastel in both themes so their dark labels (`--w-on-block*`) keep contrast; map surfaces switch with the theme. three.js cannot parse `var()`, so `Scene3D` reads the `--w3-*` tokens with `getComputedStyle` and re-reads them when the theme changes.

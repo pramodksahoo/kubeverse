@@ -22,15 +22,28 @@ test('atlas and direct mission load only project assets', async ({ page, baseURL
   expect(failures).toEqual([]);
 });
 
-for (const [name, path] of [['atlas', './'], ['mission stage', mission], ['practice', '#/practice']]) {
-  test(`${name} meets automated WCAG A and AA checks`, async ({ page }) => {
-    await page.goto(path);
-    await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
-    if (path === mission) await expect(page.getByText(/state #[0-9a-f]{8}/)).toBeVisible();
-    const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
-    expect(violations.map(v => ({ id: v.id, targets: v.nodes.map(n => n.target) }))).toEqual([]);
-  });
+for (const theme of ['dark', 'light'] as const) {
+  for (const [name, path] of [['atlas', './'], ['mission stage', mission], ['practice', '#/practice']]) {
+    test(`${name} meets automated WCAG A and AA checks in the ${theme} theme`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: theme });
+      await page.goto(path);
+      await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
+      if (path === mission) await expect(page.getByText(/state #[0-9a-f]{8}/)).toBeVisible();
+      const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+      expect(violations.map(v => ({ id: v.id, targets: v.nodes.map(n => n.target) }))).toEqual([]);
+    });
+  }
 }
+
+test('theme toggle overrides the system preference and survives reload', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Use light theme' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await expect(page.getByRole('button', { name: 'Use dark theme' })).toBeVisible();
+});
 
 test('storage write failure keeps the mission interactive with a warning', async ({ page }) => {
   await page.addInitScript(() => {

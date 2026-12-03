@@ -21,7 +21,8 @@ for (const [name, route] of routes) {
     await expect(page.locator('main, [role=main]').first()).toBeVisible();
     if (route.startsWith('/mission/')) await expect(page.getByText(/state #[0-9a-f]{8}/)).toBeVisible();
     await page.waitForLoadState('networkidle');
-    if (info.project.name === 'chromium') {
+    // Baseline images are a Phase 0 record; regenerate only on purpose with KUBEVERSE_BASELINE_SHOTS=1.
+    if (info.project.name === 'chromium' && process.env.KUBEVERSE_BASELINE_SHOTS === '1') {
       const dir = join('tests', 'baseline', 'screenshots');
       await mkdir(dir, { recursive: true });
       for (const [width, height] of sizes) {
