@@ -29,3 +29,6 @@ Writing PNGs on every Playwright run dirtied the tree. The baseline spec still c
 
 ## D8. World and WebGL palettes
 City, Railway and Factory blocks use `--w-*` tokens. Block tops stay pastel in both themes so their dark labels (`--w-on-block*`) keep contrast; map surfaces switch with the theme. three.js cannot parse `var()`, so `Scene3D` reads the `--w3-*` tokens with `getComputedStyle` and re-reads them when the theme changes.
+
+## D9. Logo build pipeline
+The mark is defined once in `src/brand/mark.ts` and rendered by `src/brand/svg.ts` for both the React `<Logo>` and the exported files, so the header and `public/brand/` cannot drift. The spec geometry was tuned by eye (stroke 5, rings r 3.8) so the junction stays readable; below 20px a small variant drops the rings and thickens the stroke. The wordmark is outlined from Unbounded 700 at build time with `opentype.js` (dev only) so exported SVGs need no font. `favicon.ico` is written by hand as PNG entries (16/32/48) to avoid another dependency. Assets are regenerated with `node scripts/brand/export.mjs`, which reads colours from `tokens.css`.
