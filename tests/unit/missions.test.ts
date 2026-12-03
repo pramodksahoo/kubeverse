@@ -92,6 +92,6 @@ describe('mission walkthroughs', () => {
 
 describe('campaign mission summaries', () => {
   it('match the validated catalog', () => {
-    expect(missionSummaries).toEqual(missions.map(({ id, world, title, summary, difficulty, durationMinutes }) => ({ id, world, title, summary, difficulty, durationMinutes })))
+    expect(missionSummaries).toEqual(missions.map(({ id, world, title, summary, difficulty, durationMinutes, concepts, steps }) => ({ id, world, title, summary, difficulty, durationMinutes, concepts, objectives: steps.length })))
   })
 })

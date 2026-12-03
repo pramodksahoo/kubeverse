@@ -1,43 +1,21 @@
-import { useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowUpRight, Compass, Search, Timer, Trophy } from 'lucide-react'
-import { missions, worlds, type Mission, type WorldId } from '../content/catalog'
-import { startFrame } from '../sim/kernel'
-import { getProgress } from '../session'
-import City from '../render/City'
-import Railway from '../render/Railway'
-import Factory from '../render/Factory'
+import { ArrowUpRight, Compass, Trophy } from 'lucide-react'
+import { missionSummaries as missions, worlds, type WorldId } from '../content/summaries'
+import { getProgress } from '../sessionStore'
+import { MissionCards } from './MissionIndex'
 
-const preview: Record<WorldId, string> = { kubernetes: 'living-cluster', gitops: 'drift-self-heal', helm: 'upgrade-rollback', integrated: 'chart-to-cluster' }
-const noop = () => {}
-
-/** Static previews are the real starting state of a mission, rendered by the same renderer used in play. */
+// The previews need the simulator; fetching it after the first paint lets the page text show first.
+const WorldPreview = lazy(() => import('./WorldPreview'))
 function Preview({ world }: { world: WorldId }) {
-  const w = useMemo(() => startFrame(preview[world]).world, [world])
-  const p = { selected: '', onSelect: noop, xray: false, trace: false, focus: '', reduced: true }
-  return <div className="preview" aria-hidden="true" inert>
-    {world === 'gitops' ? <Railway world={w} {...p} /> : world === 'helm' ? <Factory world={w} {...p} /> : <City world={w} request={null} {...p} />}
-  </div>
-}
-
-function progressLabel(m: Mission) {
-  const p = getProgress(m.id)
-  if (!p) return 'Not started'
-  const n = p.filter(Boolean).length
-  return n === p.length ? 'Complete' : n + '/' + p.length + ' objectives'
-}
-
-export function MissionCards({ list }: { list: Mission[] }) {
-  if (!list.length) return <p className="muted">No missions match.</p>
-  return <ul className="missions">{list.map(m => <li key={m.id}>
-    <Link to={'/mission/' + m.id} className={'mission ' + m.world}>
-      <div className="op-head"><small>{worlds.find(w => w.id === m.world)!.name.toUpperCase()} · {m.difficulty.toUpperCase()}</small><ArrowUpRight size={16} aria-hidden="true" /></div>
-      <h3>{m.title}</h3>
-      <p>{m.summary}</p>
-      <div className="meta"><span><Timer size={13} aria-hidden="true" /> {m.durationMinutes} min</span><span>{m.steps.length} objectives</span><span className="progress">{progressLabel(m)}</span></div>
-      <div className="concepts">{m.concepts.slice(0, 4).map(c => <span key={c}>{c}</span>)}</div>
-    </Link>
-  </li>)}</ul>
+  const [painted, setPainted] = useState(false)
+  useEffect(() => {
+    let t = 0
+    const r = requestAnimationFrame(() => { t = window.setTimeout(() => setPainted(true)) })
+    return () => { cancelAnimationFrame(r); clearTimeout(t) }
+  }, [])
+  const hold = <div className="preview" aria-hidden="true" />
+  return painted ? <Suspense fallback={hold}><WorldPreview world={world} /></Suspense> : hold
 }
 
 export default function Atlas() {
@@ -67,18 +45,7 @@ export function WorldIndex() {
   return <main className="page" id="main">
     <Link className="back" to="/atlas">← Atlas</Link>
     <div className={'world-hero ' + info.accent}><div><div className="crumb">WORLD</div><h1>{info.name}</h1><p>{info.tagline}</p></div><Preview world={info.id} /></div>
+    <h2 className="sr-only">Missions</h2>
     <MissionCards list={missions.filter(m => m.world === world)} />
-  </main>
-}
-
-export function MissionIndex() {
-  const [q, setQ] = useState('')
-  const needle = q.toLowerCase()
-  const list = missions.filter(m => [m.title, m.summary, ...m.concepts, m.world].join(' ').toLowerCase().includes(needle))
-  return <main className="page" id="main">
-    <div className="section-heading"><div><div className="crumb">ALL MISSIONS</div><h1>Mission index</h1><p>{missions.length} missions across Kubernetes City, GitOps Railway, Helm Factory and the Junction.</p></div></div>
-    <label className="search"><Search size={18} aria-hidden="true" /><input aria-label="Search missions" placeholder="Search by title or concept" value={q} onChange={e => setQ(e.target.value)} /></label>
-    <h2 className="sr-only">Results</h2>
-    <MissionCards list={list} />
   </main>
 }
