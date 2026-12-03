@@ -5,15 +5,23 @@ import { BookOpen, Compass, Moon, Sun, Trophy, X } from 'lucide-react'
 import Atlas, { MissionIndex, WorldIndex } from './ui/Atlas'
 import { StageRoute } from './ui/Stage'
 import Exam from './ui/Exam'
+import Tokens from './ui/Tokens'
 import { resetSession } from './session'
 import { setPrefs, usePrefs } from './ui/prefs'
-import './style.css'
+import '@fontsource-variable/unbounded/wght.css'
+import '@fontsource-variable/figtree/wght.css'
+import '@fontsource-variable/jetbrains-mono/wght.css'
+import './styles/tokens.css'
+import './styles/night.css'
+import './styles/classic.css'
+import { toggleTheme, useTheme } from './theme'
 
 function App() {
   const [session, toggle] = useState(false)
-  const { light, reduced } = usePrefs()
-  return <div className={'app' + (light ? ' light' : '') + (reduced ? ' reduced' : '')}>
-    <a className="skip" href="#main" onClick={e => { e.preventDefault(); document.getElementById('main')?.focus() }}>Skip to content</a>
+  const { reduced } = usePrefs()
+  const light = useTheme() === 'light'
+  return <div className={'app classic' + (reduced ? ' reduced' : '')}>
+    <a className="skip-link" href="#main" onClick={e => { e.preventDefault(); document.getElementById('main')?.focus() }}>Skip to content</a>
     <header><div className="header-inner">
       <Link className="brand" to="/"><img src={import.meta.env.BASE_URL + 'mark.svg'} alt="" />KubeVerse</Link>
       <nav aria-label="Main">
@@ -24,7 +32,7 @@ function App() {
       <div className="header-tools">
         <label className="toggle"><input type="checkbox" checked={reduced} onChange={e => setPrefs({ reduced: e.target.checked })} /> Reduce motion</label>
         <button className="session-btn" aria-expanded={session} onClick={() => toggle(!session)}><i aria-hidden="true" /> Tab session</button>
-        <button aria-label={light ? 'Use dark theme' : 'Use light theme'} className="ghost" onClick={() => setPrefs({ light: !light })}>{light ? <Moon size={17} /> : <Sun size={17} />}</button>
+        <button aria-label={light ? 'Use dark theme' : 'Use light theme'} className="ghost" onClick={() => toggleTheme()}>{light ? <Moon size={17} /> : <Sun size={17} />}</button>
       </div>
     </div></header>
     {session && <section className="session-panel" aria-label="Tab session">
@@ -39,6 +47,7 @@ function App() {
       <Route path="/world/:world" element={<WorldIndex />} />
       <Route path="/mission/:id" element={<StageRoute />} />
       <Route path="/practice" element={<Exam />} />
+      <Route path="/tokens" element={<Tokens />} />
       <Route path="*" element={<main className="page" id="main"><h1>Unknown location</h1><Link to="/">Return to the atlas</Link></main>} />
     </Routes>
   </div>
