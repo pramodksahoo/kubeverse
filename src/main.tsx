@@ -6,6 +6,7 @@ import Atlas, { MissionIndex, WorldIndex } from './ui/Atlas'
 import { StageRoute } from './ui/Stage'
 import Exam from './ui/Exam'
 import Tokens from './ui/Tokens'
+import Logo from './brand/Logo'
 import { resetSession } from './session'
 import { setPrefs, usePrefs } from './ui/prefs'
 import '@fontsource-variable/unbounded/wght.css'
@@ -23,7 +24,7 @@ function App() {
   return <div className={'app classic' + (reduced ? ' reduced' : '')}>
     <a className="skip-link" href="#main" onClick={e => { e.preventDefault(); document.getElementById('main')?.focus() }}>Skip to content</a>
     <header><div className="header-inner">
-      <Link className="brand" to="/"><img src={import.meta.env.BASE_URL + 'mark.svg'} alt="" />KubeVerse</Link>
+      <Link className="brand" to="/" aria-label="KubeVerse home"><Logo variant="lockup" size={30} animated /></Link>
       <nav aria-label="Main">
         <NavLink end to="/"><Compass aria-hidden="true" /> Atlas</NavLink>
         <NavLink to="/missions"><BookOpen aria-hidden="true" /> Missions</NavLink>
