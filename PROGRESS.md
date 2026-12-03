@@ -58,10 +58,12 @@ Phase 2 gate evidence: lint and typecheck clean; unit 31 passed; content 14 pass
 Phase 3 gate evidence: lint and typecheck clean; unit 53 passed; content validation OK; build OK; `npx playwright test` 232 passed (3.2m, chromium + firefox + webkit + mobile), including the campaign → play (mid-incident reload) → 3 stars + XP → Trace Lab → new-tab persistence flow, axe on campaign/play/trace/rush in both themes, and zero horizontal overflow at 1440/1024/768/390. Fixed during the gate: light-theme contrast for `--faint`, `--k8s`, `--bad`; label/name mismatches; icon-only mobile nav links lacking names.
 
 ## Phase 4: Architecture simulator
-- [ ] 4.1 Typed data `src/data/architecture/*.ts`
-- [ ] 4.2 Pure engine (`stateAt`, command matcher) + unit tests (replay, schema, parser)
-- [ ] 4.3 SVG map, packets, player controls, side panels, lens, port toggle, keyboard
-- [ ] 4.4 Gate: schema test; all seven scenarios play to the expected final state
+- [x] 4.1 Typed data `src/data/architecture/*.ts`
+- [x] 4.2 Pure engine (`stateAt`, command matcher) + unit tests (replay, schema, parser)
+- [x] 4.3 SVG map, packets, player controls, side panels, lens, port toggle, keyboard
+- [x] 4.4 Gate: schema test; all seven scenarios play to the expected final state
+
+Phase 4 gate evidence: lint and typecheck clean; unit 97 passed (44 for the architecture schema, replay, final states and command matcher); content validation OK; build OK (Architecture is a lazy 52 kB chunk, 18 kB gzip); `npx playwright test` 268 passed (4.9m, chromium + firefox + webkit + mobile). `tests/e2e/architecture.spec.ts` plays Create a Deployment end to end and checks the final state of the other six scenarios (Pod table, wants/ready, node status), node-failure Unknown → eviction and rewind, keyboard step/play/pause, typed-command matching with notes, the inspector, lens and port toggles, and cancellation on scenario switch or route change. Architecture was added to the axe (both themes) and no-horizontal-scroll (1440/1024/768/390) loops. Fixed during the gate: packets crashed under reduced motion (cleanup read a binding before its declaration), so playback stopped at step 2; component accessible names now come from their visible text (axe `label-content-name-mismatch`), with location and node status as the description.
 
 ## Phase 5: Quality bar
 - [ ] 5.1 Responsive pass at 1440/1024/768/390

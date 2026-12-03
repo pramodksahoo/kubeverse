@@ -47,3 +47,13 @@ axe on the new screens found light-theme text slightly under 4.5:1 on `--bg2` an
 
 ## D14. Pager Rush timer
 The reference animates the 12-second bar with WAAPI. The port shows a once-per-second countdown (bar plus "Ns" text) driven by the same timer that ends the question, so it stays truthful with reduced motion and for screen readers. Keys 1–3 answer; they are ignored while focus is in a text field.
+
+## D15. Architecture steps as serializable ops
+The reference mutates state with a `do()` function per step. Here each step carries `ops: Op[]` (desired, addKeys, touchKeys, addPods, bind, phase, ips, removePod, nodeDown, evict). `stateAt(scenario, n)` replays the first n steps on a fresh state, so stepping back, jumping to any step and rewinding are exact, and `validate()` checks every edge, component, internal stage and op in unit tests. `applyOp` throws on unknown Pods, keys, taken slots or binding to a down node rather than drawing an impossible state.
+
+## D16. Architecture content adjustments
+Kept the reference's map and seven scenarios. Changes for accuracy: scheduler and controller-manager edges are labelled "watch, write" and the worker kubelet edge "watch · status · Lease"; Pod IPs are set in the CNI step, not before; a Pod on a silent node shows phase Unknown until eviction; the replacement Pod in the delete scenario is created and then bound by the scheduler. Typed commands map to the nearest scenario (`matchCommand`) and say how the simulation differs (e.g. `--replicas=7` → "scales web from 3 to 5"); anything else is refused with a message, and nothing changes.
+
+## D17. Architecture motion and placement
+With reduced motion, packets are shown as a static label at the midpoint of their connection for the same dwell time instead of travelling. All timers and frames share one AbortController that is aborted on scenario change, step jump and unmount. The tab sits between Trace Lab and Pager Rush as in the reference, and the screen is lazy-loaded. Components are SVG buttons named by their visible text, described by location and node status.
+
