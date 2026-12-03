@@ -107,3 +107,25 @@ for (const width of [1440, 1024, 768, 390]) {
     }
   });
 }
+
+test('every route loads with a clean console and only project requests', async ({ page, baseURL }) => {
+  test.setTimeout(60_000);
+  const failures: string[] = [];
+  const root = new URL(baseURL!);
+  page.on('pageerror', e => failures.push('pageerror: ' + e.message));
+  page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') failures.push(`${m.type()}: ${m.text()}`) });
+  page.on('response', r => { if (r.status() >= 400) failures.push(`${r.status()} ${r.url()}`) });
+  page.on('request', r => {
+    const u = new URL(r.url());
+    if (u.protocol !== 'data:' && u.protocol !== 'blob:' && (u.origin !== root.origin || !u.pathname.startsWith(root.pathname))) failures.push('third party: ' + r.url());
+  });
+  for (const path of ['./', '#/play', '#/trace', '#/architecture', '#/rush', '#/atlas', '#/missions', '#/world/kubernetes', '#/mission/living-cluster', '#/practice', '#/tokens', '#/nowhere']) {
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1 }).first(), path).toBeAttached();
+  }
+  await page.goto('#/architecture');
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
+  await page.getByRole('link', { name: /Trace Lab/ }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Trace Lab');
+  expect(failures).toEqual([]);
+});

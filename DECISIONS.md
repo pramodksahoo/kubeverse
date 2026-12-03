@@ -57,3 +57,9 @@ Kept the reference's map and seven scenarios. Changes for accuracy: scheduler an
 ## D17. Architecture motion and placement
 With reduced motion, packets are shown as a static label at the midpoint of their connection for the same dwell time instead of travelling. All timers and frames share one AbortController that is aborted on scenario change, step jump and unmount. The tab sits between Trace Lab and Pager Rush as in the reference, and the screen is lazy-loaded. Components are SVG buttons named by their visible text, described by location and node status.
 
+## D18. Route code splitting
+Campaign is the only eager route; Play, Trace Lab, Pager Rush, Architecture and every classic route load lazily behind one Suspense fallback. Campaign reads `content/summaries.ts` (six fields straight from the mission data), so the landing page no longer pulls zod and the simulator through the validated catalog; a unit test keeps the summaries equal to the catalog. "Reset tab session" imports the session module on demand because it reloads the page anyway.
+
+## D19. Classic route performance (known limit)
+Atlas, Missions and Practice score 87–89 on Lighthouse mobile performance because they import `session.ts`, which builds simulated worlds with the kernel, zod and yaml before first paint. Getting them to 90 would mean splitting the legacy session store into a light progress module and a heavy world module. That is a larger refactor of unchanged legacy screens, so it is left for review rather than done in the redesign.
+

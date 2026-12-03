@@ -66,10 +66,14 @@ Phase 3 gate evidence: lint and typecheck clean; unit 53 passed; content validat
 Phase 4 gate evidence: lint and typecheck clean; unit 97 passed (44 for the architecture schema, replay, final states and command matcher); content validation OK; build OK (Architecture is a lazy 52 kB chunk, 18 kB gzip); `npx playwright test` 268 passed (4.9m, chromium + firefox + webkit + mobile). `tests/e2e/architecture.spec.ts` plays Create a Deployment end to end and checks the final state of the other six scenarios (Pod table, wants/ready, node status), node-failure Unknown → eviction and rewind, keyboard step/play/pause, typed-command matching with notes, the inspector, lens and port toggles, and cancellation on scenario switch or route change. Architecture was added to the axe (both themes) and no-horizontal-scroll (1440/1024/768/390) loops. Fixed during the gate: packets crashed under reduced motion (cleanup read a binding before its declaration), so playback stopped at step 2; component accessible names now come from their visible text (axe `label-content-name-mismatch`), with location and node status as the description.
 
 ## Phase 5: Quality bar
-- [ ] 5.1 Responsive pass at 1440/1024/768/390
-- [ ] 5.2 Accessibility pass (focus, aria-pressed, live regions, SVG titles)
-- [ ] 5.3 Performance (lazy routes, cleanup) and Lighthouse
-- [ ] 5.4 Cleanliness (dead code, unused assets, console clean)
+- [x] 5.1 Responsive pass at 1440/1024/768/390
+- [x] 5.2 Accessibility pass (focus, aria-pressed, live regions, SVG titles)
+- [x] 5.3 Performance (lazy routes, cleanup) and Lighthouse
+- [x] 5.4 Cleanliness (dead code, unused assets, console clean)
+
+Phase 5 gate evidence: lint and typecheck clean; unit 98 passed; build OK; `npx playwright test` 272 passed (5.6m). Entry bundle cut from 735 kB to 346 kB (112 kB gzip) by lazy-loading every route except Campaign and giving Campaign a light mission summary list (unit-tested equal to the validated catalog). Play's leftover pager/reveal timers and an Architecture bump timer are now cleared on unmount; Play measures its board before first paint (CLS 0.315 → 0.005). Removed dead `gitSummary` and `setBranchConfirm`; knip found no unused assets in `public/`. Heading levels fixed on Campaign, Trace Lab, the packet passport and Mission index; Architecture step dots have 24 px targets. New e2e visits all 12 routes and fails on any console error or warning, page error, failed request or third-party request.
+
+Lighthouse 12 (mobile, simulated throttling, production preview), perf / a11y / best practices / SEO: Campaign 94/98/100/100 (LCP 2.6 s, CLS 0.032); Play 92/99/100/100 (2.9 s, 0.005); Trace Lab 93/99/100/100 (2.8 s, 0); Architecture 92/100/100/100 (2.9 s, 0.004); Pager Rush 94/100/100/100 (2.6 s, 0); Atlas 87/100/100/100 (3.5 s); Missions 87/98/100/100 (3.5 s); Practice 89/100/100/100 (3.2 s). Accessibility figures were measured before the heading fixes. LCP is 2.6–2.9 s on the game routes, above the 2.5 s target: it is render delay from downloading and running the 112 kB entry script on the simulated slow 4G and 4× CPU profile. The classic routes need the simulator (zod, yaml and the kernel) before first paint; see D19.
 
 ## Phase 6: Testing
 - [ ] 6.1 E2E matrix (chromium/firefox/webkit × 1440/1024/390 × dark/light)
