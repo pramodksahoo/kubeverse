@@ -424,11 +424,13 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--gold);height:28px}
 .ar-legend i{width:22px;height:5px;border-radius:3px;background:var(--kc)}
 .ar-ctl{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 14px;border-top:1px solid var(--edge2)}
 .ar-dots{display:flex;column-gap:6px;flex:1 1 200px;flex-wrap:wrap;align-items:center}
-.ar-dots button{position:relative;width:18px;height:24px;border:0;background:none;padding:0;transition:width .2s}
-.ar-dots button::before{content:"";position:absolute;inset:7.5px 0;border-radius:5px;background:var(--edge2);transition:background .3s}
+.ar-dots button{position:relative;width:18px;height:24px;border:0;background:none;padding:0}
+.ar-dots button::before{content:"";position:absolute;inset:7.5px 0;border-radius:5px;background:var(--edge2);transition:background .3s,inset .2s}
 .ar-dots button.on::before{background:var(--ok)}
 .ar-dots button.cur::before{background:var(--go)}
-.ar-dots button.cur{width:30px}
+/* The current bar grows taller, not wider, so the dots never move under the pointer. */
+.ar-dots button.cur::before{inset:4px 0}
+.ar-play{min-width:7.2em;justify-content:center}
 .ar-count{font:600 13px var(--f-mono);color:var(--muted);min-width:72px;text-align:right}
 .ar-side{display:grid;gap:12px;min-width:0}
 .ar-card{padding:16px 18px}
