@@ -9,8 +9,7 @@ const groups: [string, (n: string) => boolean][] = [
   ['Surfaces and ink', n => /^--(bg|bg2|panel|panel2|edge|edge2|ink|muted|faint|scrim|glow|white|black|shadow|board-bg|bg-glow)/.test(n)],
   ['Lines and status', n => /^--(k8s|argo|helm|junc|gold|ok|bad|warn|go|on-|focus|confetti)/.test(n)],
   ['Board, packets and pods', n => /^--(tile|pk-|pod|unk|bad\d|c-)/.test(n)],
-  ['Terminal', n => n.startsWith('--term-')],
-  ['World maps', n => n.startsWith('--map-') || n.startsWith('--w-')],
+  ['World maps', n => n.startsWith('--map-') || n.startsWith('--w-') || n.startsWith('--rail') || n.startsWith('--wm-')],
   ['WebGL materials', n => n.startsWith('--w3-')],
   ['Legacy aliases', n => /^--(surface|line|accent|danger)/.test(n)],
 ]
@@ -38,7 +37,7 @@ function Swatches({ theme }: { theme: 'dark' | 'light' }) {
 
 /** Every design token, rendered in both themes at once for review. */
 export default function Tokens() {
-  return <main className="page tokens" id="main" tabIndex={-1}>
+  return <main className="wrap screen tokens" id="main" tabIndex={-1}>
     <h1>Design tokens</h1>
     <p className="muted">All colours come from <code>src/styles/tokens.css</code>. Each column forces one theme.</p>
     <div className="tok-grid"><Swatches theme="dark" /><Swatches theme="light" /></div>

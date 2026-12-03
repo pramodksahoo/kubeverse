@@ -41,7 +41,7 @@ export default function Terminal({ suggestion }: { suggestion: string }) {
           if (e.key === 'Tab' && value) { e.preventDefault(); complete() }
           if (e.ctrlKey && e.key === 'l') { e.preventDefault(); act({ type: 'command', input: 'clear' }) }
         }} />
-      <button disabled={!ready}>Run</button>
+      <button className="btn sm" disabled={!ready}>Run</button>
     </form>
   </div>
 }

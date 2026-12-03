@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Trophy } from 'lucide-react'
 import { getExam, getProgress, getWarning, saveExam } from '../sessionStore'
 import { summaryById } from '../content/summaries'
+import { Icon } from '../game/Icon'
 
 interface Question { id: string; area: string; prompt: string; choices: string[]; correct: number[]; explanation: string; mission: string }
 
@@ -39,31 +39,35 @@ export default function Exam() {
   const pracScore = prac.reduce((s, x) => s + x.done / x.total, 0)
   const answered = questions.filter(q => (state.answers[q.id] ?? []).length).length
   const pct = Math.round(((theory + pracScore) / (questions.length + practical.length)) * 100)
-  return <main className="page exam" id="main">
-    <div className="section-heading"><div><div className="crumb"><Trophy size={16} aria-hidden="true" /> PRACTICE ARENA</div><h1>Readiness check</h1>
-      <p>Untimed and unproctored. {questions.length} concept questions (multi-answer questions earn partial credit) and {practical.length} practical recoveries graded from your simulation state in this tab.</p></div></div>
-    <form onSubmit={e => { e.preventDefault(); update({ ...state, submitted: true }) }}>
-      {questions.map((q, n) => {
+  return <main className="wrap screen exam" id="main" tabIndex={-1}>
+    <p className="crumbs"><Link to="/"><Icon name="compass" />Campaign</Link><span aria-hidden="true">/</span><Link to="/atlas">Atlas</Link></p>
+    <div className="hd"><div><span className="tag gold"><Icon name="trophy" />Practice arena</span><h1>Readiness check</h1>
+      <p>Untimed and unproctored. {questions.length} concept questions (multi-answer questions earn partial credit) and {practical.length} practical recoveries graded from your simulation state in this tab.</p></div>
+      <div className="exam-meter" aria-hidden="true"><b>{answered}</b>/{questions.length}<span>answered</span></div></div>
+    <form onSubmit={e => { e.preventDefault(); update({ ...state, submitted: true }) }} className="exam-grid">
+      <div className="exam-qs">{questions.map((q, n) => {
         const picks = state.answers[q.id] ?? [], multi = q.correct.length > 1
-        return <fieldset key={q.id} className="question" disabled={state.submitted}>
-          <legend><small>{n + 1}. {q.area.toUpperCase()}</small><span>{q.prompt}</span></legend>
-          {q.choices.map((c, i) => <label key={c} className={state.submitted ? (q.correct.includes(i) ? 'right' : picks.includes(i) ? 'wrong' : '') : ''}>
-            <input type={multi ? 'checkbox' : 'radio'} name={q.id} checked={picks.includes(i)} onChange={() => toggle(q, i)} /> {c}
-          </label>)}
-          {state.submitted && <p role="note"><b>{Math.round(score(q, picks) * 100)}%</b> · {q.explanation} <Link to={'/mission/' + q.mission}>Explore in {summaryById(q.mission).title}</Link></p>}
+        return <fieldset key={q.id} className="question panel" disabled={state.submitted}>
+          <legend><span className="q-n">{n + 1}</span><small>{q.area}{multi ? ' · choose all that apply' : ''}</small><span className="q-p">{q.prompt.replace(' (choose all that apply)', '')}</span></legend>
+          <div className="choices">{q.choices.map((c, i) => <label key={c} className={'choice ' + (state.submitted ? (q.correct.includes(i) ? 'right' : picks.includes(i) ? 'wrong' : '') : '')}>
+            <input type={multi ? 'checkbox' : 'radio'} name={q.id} checked={picks.includes(i)} onChange={() => toggle(q, i)} /><span>{c}</span>
+          </label>)}</div>
+          {state.submitted && <p role="note" className="q-note"><b>{Math.round(score(q, picks) * 100)}%</b> · {q.explanation} <Link to={'/mission/' + q.mission}>Explore in {summaryById(q.mission).title}</Link></p>}
         </fieldset>
-      })}
-      <section className="practical">
-        <h2>Practical recoveries</h2>
-        <p className="muted">Scored from objectives the simulation verified in your missions. Open a mission, complete it, then return.</p>
-        <ul>{prac.map(x => <li key={x.m.id}><Link to={'/mission/' + x.m.id}>{x.m.title}</Link> <span className="mono">{x.done}/{x.total} objectives verified</span></li>)}</ul>
-      </section>
-      {state.submitted ? <section className="result" role="status">
-        <h2>Score: {pct}%</h2>
-        <p>Concepts {theory.toFixed(1)}/{questions.length} · Practical {pracScore.toFixed(1)}/{practical.length}. Practice scores show where to explore next. They are not a certification.</p>
-        <button type="button" onClick={() => update({ answers: {}, submitted: false })}>Retry</button>
-      </section> : <button className="primary" disabled={answered < questions.length}>Submit for grading ({answered}/{questions.length} answered)</button>}
-      {getWarning() && <p role="alert">{getWarning()}</p>}
+      })}</div>
+      <aside className="exam-side">
+        <section className="panel practical">
+          <h2>Practical recoveries</h2>
+          <p className="muted">Scored from objectives the simulation verified in your missions. Open a mission, complete it, then return.</p>
+          <ul>{prac.map(x => <li key={x.m.id}><Link to={'/mission/' + x.m.id}>{x.m.title}</Link><div className="bar" aria-hidden="true"><i style={{ width: (x.done / x.total) * 100 + '%' }} /></div><span className="mono">{x.done}/{x.total} objectives verified</span></li>)}</ul>
+        </section>
+        {state.submitted ? <section className="panel result" role="status">
+          <h2>Score: {pct}%</h2>
+          <p>Concepts {theory.toFixed(1)}/{questions.length} · Practical {pracScore.toFixed(1)}/{practical.length}. Practice scores show where to explore next. They are not a certification.</p>
+          <button type="button" className="btn" onClick={() => update({ answers: {}, submitted: false })}><Icon name="replay" />Retry</button>
+        </section> : <button className="btn go lg submit" disabled={answered < questions.length}>Submit for grading ({answered}/{questions.length} answered)</button>}
+        {getWarning() && <p role="alert" className="warn-note">{getWarning()}</p>}
+      </aside>
     </form>
   </main>
 }

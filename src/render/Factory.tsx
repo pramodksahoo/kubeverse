@@ -23,7 +23,6 @@ export default function Factory({ world: w, ...p }: RendererProps & { world: Wor
   r?.provenance.forEach(pv => winners.set(pv.source, (winners.get(pv.source) ?? 0) + 1))
   const helmApps = w.apps.filter(a => a.source === 'helm')
   return <Viewport width={W} height={H} layout={l} focus={p.focus} reduced={p.reduced} title="Helm Factory map">
-    <rect width={W} height={H} fill="var(--map-bg)" />
     <Label x={24} y={26} size={12} weight={700} fill="var(--map-muted)">VALUE STREAMS (later overrides earlier)</Label>
     {!r && <Label x={24} y={62} size={12} fill="var(--map-muted)">No values have flowed yet: run helm template or install.</Label>}
     {r?.sources.slice(0, 6).map((s, i) => {
@@ -36,12 +35,12 @@ export default function Factory({ world: w, ...p }: RendererProps & { world: Wor
       </g>
     })}
     <Hit id="helm/render" label={r ? `Template renderer: chart ${r.chart}, ${r.error ? 'failed: ' + r.error : r.documents.length + ' documents rendered'}` : 'Template renderer: idle'} {...p}>
-      <Block r={machine} depth={16} top={r?.error ? 'var(--w-pod-err-top)' : 'var(--w-mach-top)'} front="var(--w-mach-front)" side="var(--w-mach-side)" />
-      <Label x={machine.x + 16} y={machine.y + 28} size={15} weight={700} fill="var(--w-on-block)">Template press</Label>
-      <Label x={machine.x + 16} y={machine.y + 50} size={11} mono fill="var(--w-on-block)">{r ? r.chart : 'idle'}</Label>
-      <Label x={machine.x + 16} y={machine.y + 70} size={11} fill="var(--w-on-block)">{r ? r.mode + ' · release ' + r.release + ' · tick ' + r.tick : 'waiting for a render'}</Label>
+      <Block r={machine} depth={16} top={r?.error ? 'var(--w-err-tile)' : 'var(--w-mach-top)'} front="var(--w-mach-front)" side="var(--w-mach-side)" />
+      <Label x={machine.x + 16} y={machine.y + 28} size={15} weight={700} fill="var(--map-ink)">Template press</Label>
+      <Label x={machine.x + 16} y={machine.y + 50} size={11} mono fill="var(--map-ink)">{r ? r.chart : 'idle'}</Label>
+      <Label x={machine.x + 16} y={machine.y + 70} size={11} fill="var(--map-ink)">{r ? r.mode + ' · release ' + r.release + ' · tick ' + r.tick : 'waiting for a render'}</Label>
       {r?.error && <foreignObject x={machine.x + 12} y={machine.y + 82} width={machine.w - 24} height={80}><p className="svg-note error">{r.error}</p></foreignObject>}
-      {r && !r.error && <Label x={machine.x + 16} y={machine.y + 96} size={11} fill="var(--w-on-block)">{r.documents.length} manifest(s) pressed</Label>}
+      {r && !r.error && <Label x={machine.x + 16} y={machine.y + 96} size={11} fill="var(--map-ink)">{r.documents.length} manifest(s) pressed</Label>}
     </Hit>
     {r && !r.error && r.documents.slice(0, 6).map((d, i) => {
       const b = l.get('doc/' + i)!
@@ -62,7 +61,7 @@ export default function Factory({ world: w, ...p }: RendererProps & { world: Wor
     {helmApps.map((a, i) => {
       const c = compare(w, a)
       return <g key={a.name}>
-        <rect x={680} y={330 + i * 46} width={290} height={38} rx={6} fill="var(--map-card)" stroke="var(--w-git-top)" strokeDasharray="4 3" />
+        <rect x={680} y={330 + i * 46} width={290} height={38} rx={10} fill="var(--map-card)" stroke="var(--w-git-top)" strokeDasharray="4 3" />
         <Label x={692} y={346 + i * 46} size={11} weight={700}>Argo CD renders {a.path} for app/{a.name}</Label>
         <Label x={692} y={362 + i * 46} size={10} mono fill="var(--map-muted)">{c.error ? c.error.slice(0, 44) : c.desired.length + ' manifests · no Helm release record'}</Label>
       </g>
@@ -77,7 +76,7 @@ export default function Factory({ world: w, ...p }: RendererProps & { world: Wor
         <Label x={b.x + 14} y={b.y + 24} size={14} weight={700}>release/{rel.name}</Label>
         <Label x={b.x + b.w - 14} y={b.y + 24} size={10} anchor="end" mono fill="var(--map-muted)">ns {rel.namespace}</Label>
         {rel.revisions.slice(-5).map((rv, i) => {
-          const color = rv.status === 'deployed' ? 'var(--w-pod-ok-top)' : rv.status === 'failed' ? 'var(--w-pod-err-top)' : rv.status === 'uninstalled' ? 'var(--w-down-top)' : 'var(--w-pod-pend-top)'
+          const color = rv.status === 'deployed' ? 'var(--w-pod-ok-top)' : rv.status === 'failed' ? 'var(--w-pod-err-top)' : rv.status === 'uninstalled' ? 'var(--w-pod-off-top)' : 'var(--w-pod-pend-top)'
           return <g key={rv.revision}>
             <rect x={b.x + 14 + i * 56} y={b.y + 44} width={48} height={54} rx={4} fill={color} />
             <Label x={b.x + 38 + i * 56} y={b.y + 68} size={15} weight={700} anchor="middle" fill="var(--w-on-block)">{rv.revision}</Label>

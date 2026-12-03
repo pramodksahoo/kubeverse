@@ -38,48 +38,47 @@ export default function Railway({ world: w, ...p }: RendererProps & { world: Wor
   const local = l.get('git/local')!, remote = l.get('git/remote')!
   const remoteCommit = w.git.commits.find(c => c.id === w.git.remote)
   return <Viewport width={W} height={H} layout={l} focus={p.focus} reduced={p.reduced} title="GitOps Railway map">
-    <rect width={W} height={H} fill="var(--map-bg)" />
     {/* main line from local repository to origin */}
     <path d={`M${local.x + local.w} 84 H ${remote.x}`} stroke="var(--map-rail)" strokeWidth={6} />
-    <path d={`M${local.x + local.w} 84 H ${remote.x}`} stroke="var(--map-bg)" strokeWidth={2} strokeDasharray="2 10" />
+    <path d={`M${local.x + local.w} 84 H ${remote.x}`} stroke="var(--map-gap)" strokeWidth={2} strokeDasharray="2 10" />
     {chain.map((id, i) => {
       const x = local.x + local.w + 26 + i * ((remote.x - local.x - local.w - 52) / Math.max(1, 5))
       const c = w.git.commits.find(k => k.id === id)!
       const pushed = isAncestor(w, id, w.git.remote)
       return <g key={id}>
-        <circle cx={x} cy={84} r={9} fill={pushed ? 'var(--ok)' : 'var(--warn)'} stroke="var(--map-bg)" strokeWidth={3} />
+        <circle cx={x} cy={84} r={9} fill={pushed ? 'var(--ok)' : 'var(--warn)'} stroke="var(--map-gap)" strokeWidth={4} strokeLinecap="round" />
         <Label x={x} y={66} size={10} anchor="middle" mono fill="var(--map-muted)">{id}</Label>
         {p.xray && <Label x={x} y={110} size={9} anchor="middle" fill="var(--map-muted)">{c.message.slice(0, 18)}</Label>}
       </g>
     })}
     <Hit id="git/local" label={`Local repository: HEAD ${w.git.head ?? 'none'}, ${g.modified} modified, ${g.staged} staged, ${g.ahead} commits not pushed`} {...p}>
       <Block r={local} depth={12} top="var(--w-ws-top)" front="var(--w-ws-front)" side="var(--w-ws-side)" />
-      <Label x={local.x + 14} y={local.y + 26} size={15} weight={700} fill="var(--w-on-block)">Workspace station</Label>
-      <Label x={local.x + 14} y={local.y + 50} size={11} mono fill="var(--w-on-block-2)">HEAD {w.git.head ?? '—'}</Label>
-      <Label x={local.x + 14} y={local.y + 70} size={11} mono fill="var(--w-on-block-2)">{g.modified} modified · {g.staged} staged</Label>
-      <Label x={local.x + 14} y={local.y + 90} size={11} mono fill={g.ahead ? 'var(--w-on-block-warn)' : 'var(--w-on-block-2)'}>{g.ahead ? g.ahead + ' commit(s) waiting to push' : 'in step with origin'}</Label>
+      <Label x={local.x + 14} y={local.y + 26} size={15} weight={700} fill="var(--map-ink)">Workspace station</Label>
+      <Label x={local.x + 14} y={local.y + 50} size={11} mono fill="var(--map-muted)">HEAD {w.git.head ?? '—'}</Label>
+      <Label x={local.x + 14} y={local.y + 70} size={11} mono fill="var(--map-muted)">{g.modified} modified · {g.staged} staged</Label>
+      <Label x={local.x + 14} y={local.y + 90} size={11} mono fill={g.ahead ? 'var(--warn)' : 'var(--map-muted)'}>{g.ahead ? g.ahead + ' commit(s) waiting to push' : 'in step with origin'}</Label>
     </Hit>
     <Hit id="git/remote" label={`Git remote origin/main at ${w.git.remote ?? 'nothing'}${down ? ', unreachable' : ''}`} {...p}>
       <Block r={remote} depth={12} top={down ? 'var(--w-down-top)' : 'var(--w-git-top)'} front="var(--w-git-front)" side="var(--w-git-side)" dashed={down} />
-      <Label x={remote.x + 14} y={remote.y + 26} size={15} weight={700} fill="var(--w-on-block)">origin/main</Label>
-      <Label x={remote.x + 14} y={remote.y + 50} size={11} mono fill="var(--w-on-block-2)">{w.git.remote ?? 'no commits pushed'}</Label>
-      <Label x={remote.x + 14} y={remote.y + 70} size={11} fill="var(--w-on-block-2)">{remoteCommit ? remoteCommit.message.slice(0, 34) : ''}</Label>
-      {down && <Label x={remote.x + 14} y={remote.y + 94} size={11} weight={700} fill="var(--w-on-block-bad)">UNREACHABLE (fault)</Label>}
+      <Label x={remote.x + 14} y={remote.y + 26} size={15} weight={700} fill="var(--map-ink)">origin/main</Label>
+      <Label x={remote.x + 14} y={remote.y + 50} size={11} mono fill="var(--map-muted)">{w.git.remote ?? 'no commits pushed'}</Label>
+      <Label x={remote.x + 14} y={remote.y + 70} size={11} fill="var(--map-muted)">{remoteCommit ? remoteCommit.message.slice(0, 34) : ''}</Label>
+      {down && <Label x={remote.x + 14} y={remote.y + 94} size={11} weight={700} fill="var(--bad)">UNREACHABLE (fault)</Label>}
     </Hit>
     <g>
-      <path d={`M${remote.x + remote.w / 2} ${remote.y + remote.h} V 170 H 99 V 200`} fill="none" stroke={down ? 'var(--bad)' : 'var(--map-rail)'} strokeWidth={3} strokeDasharray={down ? '6 6' : undefined} />
+      <path d={`M${remote.x + remote.w / 2} ${remote.y + remote.h} V 170 H 99 V 200`} fill="none" stroke={down ? 'var(--bad)' : 'var(--map-rail)'} strokeWidth={4} strokeLinecap="round" strokeDasharray={down ? '6 6' : undefined} />
       <Block r={l.get('repo-server')!} depth={8} top={down ? 'var(--w-down-top)' : 'var(--w-mach-top)'} front="var(--w-mach-front)" side="var(--w-mach-side)" />
-      <Label x={36} y={226} size={13} weight={700} fill="var(--w-on-block)">repo-server</Label>
-      <Label x={36} y={246} size={10} fill="var(--w-on-block)">{down ? 'cannot fetch Git' : 'fetches + renders'}</Label>
-      <Label x={36} y={264} size={10} mono fill="var(--w-on-block)">{w.apps.length} app(s)</Label>
+      <Label x={36} y={226} size={13} weight={700} fill="var(--map-ink)">repo-server</Label>
+      <Label x={36} y={246} size={10} fill="var(--map-ink)">{down ? 'cannot fetch Git' : 'fetches + renders'}</Label>
+      <Label x={36} y={264} size={10} mono fill="var(--map-ink)">{w.apps.length} app(s)</Label>
     </g>
     {w.apps.length === 0 && <Label x={210} y={240} size={13} fill="var(--map-muted)">No Argo CD Application in this mission. Git commands still work on the local repository.</Label>}
     {w.apps.slice(0, 3).map(a => {
       const id = 'argocd/' + a.name, r = l.get(id)!, c = compare(w, a)
       const op = a.operation
       return <g key={id}>
-        <path d={`M174 248 H 190 V ${r.y + r.h / 2} H ${r.x}`} fill="none" stroke="var(--map-rail)" strokeWidth={3} />
-        <path d={`M${r.x + r.w} ${r.y + r.h / 2} H 470`} stroke="var(--map-rail)" strokeWidth={3} />
+        <path d={`M174 248 H 190 V ${r.y + r.h / 2} H ${r.x}`} fill="none" stroke="var(--map-rail)" strokeWidth={4} strokeLinecap="round" />
+        <path d={`M${r.x + r.w} ${r.y + r.h / 2} H 470`} stroke="var(--map-rail)" strokeWidth={4} strokeLinecap="round" />
         <Hit id={id} label={`Argo CD Application ${a.name}: ${c.sync}, ${c.health}${c.error ? ', ' + c.error : ''}`} {...p}>
           <Block r={r} depth={10} top="var(--map-card)" front="var(--map-cliff)" side="var(--map-cliff-side)" />
           <rect x={r.x} y={r.y} width={6} height={r.h} fill={syncInk(c.sync)} />

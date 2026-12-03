@@ -1,39 +1,11 @@
 import { useState, type CSSProperties } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { missionSummaries as missions, type MissionSummary as Mission } from '../../content/summaries'
-import { BADGES, DAILY, DAILY_XP, RANKS, rankOf, useProfile, type Profile } from '../profile'
+import { missionSummaries as missions } from '../../content/summaries'
+import { BOSS, LEVEL, LINES, lineOf, lockInfo, stopStates } from '../lines'
+import { BADGES, DAILY, DAILY_XP, RANKS, rankOf, useProfile } from '../profile'
 import { Icon, Stars } from '../Icon'
 import { sfx } from '../feedback'
 import { useShift } from '../shiftStore'
-
-export const LINES = [
-  { id: 'k8s', world: 'kubernetes', name: 'Kubernetes City line', sub: 'Nodes, Pods, Services and packet roads', short: 'Kubernetes City' },
-  { id: 'argo', world: 'gitops', name: 'GitOps Railway line', sub: 'Git is the timetable, Argo CD drives the train', short: 'GitOps Railway' },
-  { id: 'helm', world: 'helm', name: 'Helm Factory line', sub: 'Charts, values and release history', short: 'Helm Factory' },
-  { id: 'junc', world: 'integrated', name: 'Junction', sub: 'Where the three lines meet', short: 'Junction' },
-] as const
-const lineOf = (m: Mission) => LINES.find(l => l.world === m.world)!
-const LEVEL = { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced' } as const
-const BOSS = new Set(['selector-mismatch'])
-
-/** Recommended order only (DECISIONS D3): explains why a stop is suggested later, never blocks it. */
-export function lockInfo(m: Mission, p: Profile) {
-  const done = (id: string) => p.stars[id] !== undefined
-  const line = missions.filter(x => x.world === m.world), i = line.indexOf(m)
-  if (m.world === 'integrated') return (['kubernetes', 'gitops', 'helm'] as const).every(w => missions.some(x => x.world === w && done(x.id))) ? null : 'Recommended after you finish a stop on each of the three lines.'
-  if (i === 0) return m.world === 'kubernetes' || done('packet-patrol') ? null : 'Recommended after Packet Patrol on the Kubernetes line.'
-  return done(line[i - 1].id) ? null : `Recommended after ${line[i - 1].title}.`
-}
-
-function stopStates(line: Mission[], p: Profile) {
-  let first = true
-  return line.map(m => {
-    if (p.stars[m.id] !== undefined) return 'done'
-    if (lockInfo(m, p) || !first) return 'lock'
-    first = false
-    return 'cur'
-  })
-}
 
 export default function Campaign() {
   const p = useProfile()
@@ -65,7 +37,7 @@ export default function Campaign() {
           const line = missions.filter(x => x.world === l.world), st = stopStates(line, p)
           const n = line.filter(x => p.stars[x.id] !== undefined).length
           return <section key={l.id} className={'line ' + (l.id === 'k8s' ? '' : l.id)} aria-label={l.name}>
-            <div className="line-h"><h2>{l.name}</h2><span className="sub">{l.sub}</span><span className="cnt">{n} of {line.length}</span></div>
+            <div className="line-h"><h2><Link to={'/world/' + l.world}>{l.name}</Link></h2><span className="sub">{l.sub}</span><span className="cnt">{n} of {line.length}</span></div>
             <div className="stops">
               {line.map((x, i) => {
                 const s = st[i]

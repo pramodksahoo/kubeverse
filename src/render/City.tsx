@@ -4,7 +4,7 @@ import { Block, center, Hit, Label, Viewport, type Layout, type Rect, type Rende
 import { short } from '../ui/entities'
 
 const W = 1000, H = 640
-const POD_W = 62, POD_H = 40
+const POD_W = 72, POD_H = 40
 
 export function cityLayout(w: World): Layout {
   const l: Layout = new Map()
@@ -51,31 +51,27 @@ export default function City({ world: w, request, ...p }: RendererProps & { worl
     return pts
   })()
   return <Viewport width={W} height={H} layout={l} focus={p.focus} reduced={p.reduced} title="Kubernetes City map">
-    <defs>
-      <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="var(--map-grid)" strokeWidth=".6" /></pattern>
-    </defs>
-    <rect width={W} height={H} fill="url(#grid)" />
     {/* heartbeats: control plane ↔ kubelet; broken when the node is physically disconnected */}
     {w.nodes.map(n => {
       const r = at('node/' + n.name)!
       const off = n.disconnected !== null
       return <g key={'hb' + n.name}>
-        <path d={`M${r.x + r.w / 2} ${r.y} C ${r.x + r.w / 2} ${r.y - 90}, ${cp.x + cp.w / 2} ${cp.y + cp.h + 60}, ${cp.x + cp.w / 2} ${cp.y + cp.h}`} fill="none" stroke={off ? 'var(--bad)' : 'var(--map-line)'} strokeWidth={1.5} strokeDasharray={off ? '3 9' : '2 4'} />
+        <path d={`M${r.x + r.w / 2} ${r.y} C ${r.x + r.w / 2} ${r.y - 90}, ${cp.x + cp.w / 2} ${cp.y + cp.h + 60}, ${cp.x + cp.w / 2} ${cp.y + cp.h}`} fill="none" stroke={off ? 'var(--bad)' : 'var(--map-line)'} strokeWidth={2} strokeLinecap="round" strokeDasharray={off ? '3 9' : '2 4'} />
         {p.xray && <Label x={r.x + r.w / 2 + 6} y={r.y - 12} size={11} mono fill={off ? 'var(--bad)' : 'var(--map-muted)'}>{off ? 'no heartbeat since T' + n.disconnected : 'heartbeat ok'}</Label>}
       </g>
     })}
     <Hit id="control-plane" label={`Control plane: API server · etcd · scheduler, controllers: deploy, rs, node, ${w.namespaces.length} namespaces · tick ${w.tick}`} {...p}>
       <Block r={cp} depth={14} top="var(--w-cp-top)" front="var(--w-cp-front)" side="var(--w-cp-side)" />
-      <Label x={cp.x + 14} y={cp.y + 26} size={15} weight={700} fill="var(--w-on-block)">Control plane</Label>
-      <Label x={cp.x + 14} y={cp.y + 48} size={11} fill="var(--w-on-block-2)">API server · etcd · scheduler</Label>
-      <Label x={cp.x + 14} y={cp.y + 66} size={11} fill="var(--w-on-block-2)">controllers: deploy, rs, node</Label>
-      <Label x={cp.x + 14} y={cp.y + 86} size={10} mono fill="var(--w-on-block-2)">{w.namespaces.length} namespaces · tick {w.tick}</Label>
+      <Label x={cp.x + 14} y={cp.y + 26} size={15} weight={700} fill="var(--map-ink)">Control plane</Label>
+      <Label x={cp.x + 14} y={cp.y + 48} size={11} fill="var(--map-muted)">API server · etcd · scheduler</Label>
+      <Label x={cp.x + 14} y={cp.y + 66} size={11} fill="var(--map-muted)">controllers: deploy, rs, node</Label>
+      <Label x={cp.x + 14} y={cp.y + 86} size={10} mono fill="var(--map-muted)">{w.namespaces.length} namespaces · tick {w.tick}</Label>
     </Hit>
     {w.deployments.slice(0, 4).map(d => {
       const id = 'deploy/' + d.namespace + '/' + d.name, r = at(id)!, s = deploymentStatus(w, d)
       const color = s.failing ? 'var(--bad)' : s.complete ? 'var(--ok)' : 'var(--warn)'
       return <Hit key={id} id={id} label={`Deployment ${d.name}: ${s.ready} of ${d.replicas} ready, image ${d.template.image}`} {...p}>
-        <rect x={r.x} y={r.y} width={r.w} height={r.h} rx={6} fill="var(--map-card)" stroke={color} strokeWidth={2} />
+        <rect x={r.x} y={r.y} width={r.w} height={r.h} rx={10} fill="var(--map-card)" stroke={color} strokeWidth={2} />
         <Label x={r.x + 10} y={r.y + 17} size={12} weight={700}>{d.name}</Label>
         <Label x={r.x + r.w - 10} y={r.y + 17} size={11} anchor="end" mono fill={color}>{s.ready}/{d.replicas}</Label>
         <Label x={r.x + 10} y={r.y + 33} size={10} mono fill="var(--map-muted)">{d.template.image}{d.managedBy ? ' · ' + d.managedBy.split(':')[0] : ''}</Label>
@@ -99,14 +95,14 @@ export default function City({ world: w, request, ...p }: RendererProps & { worl
           const pr = at('pod/' + pod.namespace + '/' + pod.name)
           if (!pr) return null
           const unreachable = w.nodes.find(n => n.name === pod.node)?.disconnected != null
-          return <path key={pod.name} d={`M${r.x + r.w / 2} ${r.y + r.h} L ${pr.x + pr.w / 2} ${pr.y}`} stroke={unreachable ? 'var(--bad)' : 'var(--map-road)'} strokeWidth={unreachable ? 1.5 : 3} strokeDasharray={unreachable ? '6 5' : undefined} opacity={.75}>
+          return <path key={pod.name} d={`M${r.x + r.w / 2} ${r.y + r.h} L ${pr.x + pr.w / 2} ${pr.y}`} stroke={unreachable ? 'var(--bad)' : 'var(--map-road)'} strokeWidth={unreachable ? 2 : 4} strokeLinecap="round" strokeDasharray={unreachable ? '6 5' : undefined} opacity={.8}>
             <title>{unreachable ? 'Still advertised in EndpointSlice but node unreachable' : 'Ready endpoint ' + pod.ip}</title>
           </path>
         })}
         <Hit id={id} label={`Service ${s.name}: ClusterIP ${s.clusterIP}, port ${s.port}, ${eps.length} ready endpoints`} {...p}>
           <Block r={r} depth={8} top="var(--w-svc-top)" front="var(--w-svc-front)" side="var(--w-svc-side)" />
-          <Label x={r.x + 10} y={r.y + 19} size={12} weight={700} fill="var(--w-on-block)">svc/{s.name}</Label>
-          <Label x={r.x + 10} y={r.y + 36} size={10} mono fill="var(--w-on-block-2)">{p.xray ? s.clusterIP + ':' + s.port + '→' + s.targetPort : eps.length + ' endpoints'}</Label>
+          <Label x={r.x + 10} y={r.y + 19} size={12} weight={700} fill="var(--map-ink)">svc/{s.name}</Label>
+          <Label x={r.x + 10} y={r.y + 36} size={10} mono fill="var(--map-muted)">{p.xray ? s.clusterIP + ':' + s.port + '→' + s.targetPort : eps.length + ' endpoints'}</Label>
         </Hit>
       </g>
     })}
@@ -133,14 +129,14 @@ export default function City({ world: w, request, ...p }: RendererProps & { worl
       const c = podColors(w, pod)
       const hidden = pod.node === null
       return <Hit key={id} id={id} label={`Pod ${pod.name}: ${c.state}, image ${pod.image}${pod.node ? ', on ' + pod.node : ', not scheduled'}`} {...p}>
-        {hidden ? <rect {...rect(r)} rx={4} fill={c.top} opacity={.85} /> : <Block r={r} depth={9} top={c.top} front={c.front} side={c.side} />}
+        {hidden ? <rect {...rect(r)} rx={7} fill={c.top} opacity={.9} /> : <Block r={r} depth={9} top={c.top} front={c.front} side={c.side} />}
         <Label x={r.x + 6} y={r.y + 15} size={10} weight={700} fill="var(--w-on-block)" mono>{short(pod.name)}</Label>
         {!hidden && <Label x={r.x + 6} y={r.y + 30} size={9} fill="var(--w-on-block)" mono>{p.xray ? pod.ip || 'no IP' : pod.image.split(':')[1] ?? pod.image}</Label>}
         {p.xray && !hidden && <Label x={r.x} y={r.y + r.h + 13} size={9} mono fill="var(--map-muted)">{c.state}</Label>}
       </Hit>
     })}
     {tracePath && request && <g pointerEvents="none">
-      <polyline points={tracePath.map(x => x.join(',')).join(' ')} fill="none" stroke={request.ok ? 'var(--pk-ok)' : 'var(--pk-bad)'} strokeWidth={5} strokeLinejoin="round" opacity={.9} />
+      <polyline points={tracePath.map(x => x.join(',')).join(' ')} fill="none" stroke={request.ok ? 'var(--pk-ok)' : 'var(--pk-bad)'} strokeWidth={6} strokeLinejoin="round" strokeLinecap="round" opacity={.95} />
       {!request.ok && <g transform={`translate(${tracePath.at(-1)![0]} ${tracePath.at(-1)![1]})`}><circle r={13} fill="var(--pk-bad)" /><path d="M-5-5L5 5M5-5L-5 5" stroke="var(--on-bad)" strokeWidth={3} /></g>}
       {!p.reduced && request.tick === w.tick && <circle r={7} fill="var(--pk-req)"><animateMotion dur="1.2s" repeatCount="1" fill="freeze" path={'M' + tracePath.map(x => x.join(' ')).join(' L ')} /></circle>}
     </g>}

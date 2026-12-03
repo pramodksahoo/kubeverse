@@ -31,11 +31,8 @@
 
 
   /* terminal (stays dark in both themes) */
-  --term-bg:#081020;--term-ink:#D8E4F5;--term-out:#B9C8DE;--term-dim:#8A9CBD;--term-cmd:#8CC3FF;--term-err:#FF9DB0;--term-ok:#6EE7B7;
 
   /* world renderer palette (Kubernetes City, GitOps Railway, Helm Factory) */
-  --map-bg:#0C1528;--map-grid:#16233E;--map-line:#3A5380;--map-rail:#6A7FA6;
-  --map-island:#1F3A63;--map-island-off:#252C3A;--map-cliff:#162B4C;--map-cliff-side:#0F1F3A;--map-bar:#1F3050;--map-lot:#1A2B49;--map-lot-edge:#2D4266;
   --w-on-block:#0B1426;--w-on-block-2:#24324D;--w-on-block-warn:#8A3C10;--w-on-block-bad:#5A0F0A;
 
 
@@ -43,13 +40,7 @@
   --w-pod-pend-top:#B7BFCF;--w-pod-pend-front:#7D879B;--w-pod-pend-side:#646E82;
   --w-pod-new-top:#8CC3FF;--w-pod-new-front:#3F74B8;--w-pod-new-side:#335E96;
   --w-pod-warn-top:#F5C451;--w-pod-warn-front:#A27C1F;--w-pod-warn-side:#806118;
-  --w-cp-top:#9CC6FF;--w-cp-front:#3F6BA8;--w-cp-side:#30558A;
-  --w-svc-top:#C9B6FF;--w-svc-front:#6C5AA8;--w-svc-side:#584A8C;
-  --w-ws-top:#F7D9A8;--w-ws-front:#8F7442;--w-ws-side:#735D35;
-  --w-git-top:#FFC28F;--w-git-front:#9A6436;--w-git-side:#7A4F2B;
-  --w-mach-top:#BCCAE0;--w-mach-front:#5A6A84;--w-mach-side:#46546B;
-  --w-down-top:#7B8291;
-  --w-res-front:#2B3A57;--w-res-side:#22304A;
+            --w-res-front:#2B3A57;--w-res-side:#22304A;
   --w-doc-top:#E6EEF9;--w-doc-front:#7F8DA6;--w-doc-side:#66728A;
   --w-val-1:#8FE3D0;--w-val-2:#FFC28F;--w-val-3:#C9B6FF;--w-val-4:#FFA69A;--w-val-5:#9CC6FF;--w-val-6:#EEE38A;
   /* WebGL materials (plain hex so three.js can parse them) */
@@ -74,8 +65,6 @@
   --c-req:#1D63D6;--c-write:#B45309;--c-watch:#0F8A8A;--c-resp:#0B8A5C;--c-data:#8E3FD1;--c-health:#5B6B85;
   color-scheme:light;
   --scrim:rgba(14,26,51,.45);--glow:rgba(255,255,255,.95);
-  --map-bg:#E6EEF9;--map-grid:#D5E0F0;--map-line:#8FA5C8;--map-rail:#7D8FB0;
-  --map-island:#C7D8F2;--map-island-off:#D6DCE8;--map-cliff:#A9BFE2;--map-cliff-side:#93AAD2;--map-bar:#D9E2F0;--map-lot:#EEF3FB;--map-lot-edge:#C3D3EE;
   --w-res-front:#9DB0CF;--w-res-side:#8296B8;
   --w-pod-pend-top:#C9D0DC;--w-pod-pend-front:#9AA3B5;--w-pod-pend-side:#808A9E;
   --w3-ground:#C7D8F2;--w3-road:#A9BFE2;--w3-cp-base:#93AAD2;--w3-pod:#9DB0CF;--w3-pod-base:#8296B8;--w3-node-off:#B9A9B0;
@@ -94,8 +83,6 @@
   --c-req:#1D63D6;--c-write:#B45309;--c-watch:#0F8A8A;--c-resp:#0B8A5C;--c-data:#8E3FD1;--c-health:#5B6B85;
   color-scheme:light;
   --scrim:rgba(14,26,51,.45);--glow:rgba(255,255,255,.95);
-  --map-bg:#E6EEF9;--map-grid:#D5E0F0;--map-line:#8FA5C8;--map-rail:#7D8FB0;
-  --map-island:#C7D8F2;--map-island-off:#D6DCE8;--map-cliff:#A9BFE2;--map-cliff-side:#93AAD2;--map-bar:#D9E2F0;--map-lot:#EEF3FB;--map-lot-edge:#C3D3EE;
   --w-res-front:#9DB0CF;--w-res-side:#8296B8;
   --w-pod-pend-top:#C9D0DC;--w-pod-pend-front:#9AA3B5;--w-pod-pend-side:#808A9E;
   --w3-ground:#C7D8F2;--w3-road:#A9BFE2;--w3-cp-base:#93AAD2;--w3-pod:#9DB0CF;--w3-pod-base:#8296B8;--w3-node-off:#B9A9B0;
@@ -105,7 +92,13 @@
   --k8s-t:color-mix(in srgb,var(--k8s) 15%,transparent);--argo-t:color-mix(in srgb,var(--argo) 15%,transparent);--helm-t:color-mix(in srgb,var(--helm) 16%,transparent);
   --junc-t:color-mix(in srgb,var(--junc) 15%,transparent);--gold-t:color-mix(in srgb,var(--gold) 16%,transparent);--ok-t:color-mix(in srgb,var(--ok) 14%,transparent);
   --bad-t:color-mix(in srgb,var(--bad) 14%,transparent);--warn-t:color-mix(in srgb,var(--warn) 15%,transparent);--bg-glow-a:color-mix(in srgb,var(--helm) 13%,transparent);
-  --bg-glow-b:color-mix(in srgb,var(--k8s) 9%,transparent);--map-ink:var(--ink);--map-muted:var(--muted);--map-road:var(--helm);--map-card:var(--panel);--map-ok:var(--ok);
+  --bg-glow-b:color-mix(in srgb,var(--k8s) 9%,transparent);--map-ink:var(--ink);--map-bg:var(--bg2);--map-line:var(--edge);--map-rail:var(--edge);--map-gap:var(--bg2);--map-stroke:color-mix(in srgb,var(--ink) 14%,transparent);
+  --map-island:var(--tile-top);--map-island-off:var(--tile-dead);--map-cliff:var(--tile-side);--map-cliff-side:var(--tile-dead-side);--map-bar:var(--edge2);--map-lot:var(--bg2);--map-lot-edge:var(--edge2);
+  --map-muted:var(--muted);
+  --w-cp-top:color-mix(in srgb,var(--k8s) 24%,var(--tile-top));--w-svc-top:color-mix(in srgb,var(--helm) 26%,var(--tile-top));--w-ws-top:color-mix(in srgb,var(--gold) 20%,var(--tile-top));
+  --w-git-top:color-mix(in srgb,var(--argo) 24%,var(--tile-top));--w-mach-top:color-mix(in srgb,var(--helm) 16%,var(--tile-top));--w-err-tile:color-mix(in srgb,var(--bad) 26%,var(--tile-top));--w-down-top:var(--tile-dead);
+  --w-cp-front:var(--tile-side);--w-cp-side:var(--tile-dead-side);--w-svc-front:var(--tile-side);--w-svc-side:var(--tile-dead-side);--w-ws-front:var(--tile-side);--w-ws-side:var(--tile-dead-side);
+  --w-git-front:var(--tile-side);--w-git-side:var(--tile-dead-side);--w-mach-front:var(--tile-side);--w-mach-side:var(--tile-dead-side);--map-road:var(--helm);--map-card:var(--panel);--map-ok:var(--ok);
   --w-pod-ok-top:var(--pod1);--w-pod-ok-front:var(--pod2);--w-pod-ok-side:var(--pod3);--w-pod-off-top:var(--unk1);--w-pod-off-front:var(--unk2);--w-pod-off-side:var(--unk3);
   --w-pod-err-top:var(--bad1);--w-pod-err-front:var(--bad2);--w-pod-err-side:var(--bad3);--surface:var(--bg2);--line:var(--edge);--accent:var(--go);--accent-ink:var(--on-go);
   --danger:var(--bad);

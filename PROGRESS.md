@@ -106,3 +106,18 @@ Lighthouse 12 (mobile, simulated throttling, production preview), perf / a11y / 
 | Practice | 93/100/100/100 | 2.8 s |
 
 Known limits: the mission stage scores 88 because the stage is the running simulation and needs the kernel to draw (D19). LCP is above 2.5 s on most routes under the simulated slow-4G, 4× CPU profile.
+
+## Phase 7: convert every remaining page (D22)
+
+- [x] 7.1 Shared line model (`src/game/lines.ts`) used by the campaign, line pages, atlas, missions and the stage
+- [x] 7.2 Line pages (Kubernetes City, GitOps Railway, Helm Factory, Junction), atlas, mission index, practice and tokens on Night Shift
+- [x] 7.3 Mission stage: HUD, board canvas, timeline, tools dock, side mission card and packet trace, drawers over the canvas, mobile mission mode
+- [x] 7.4 City, Railway and Factory maps drawn with board tiles; `classic.css` and `--term-*` removed
+- [x] 7.5 README rewritten with a new screenshot gallery (`docs/screenshots/`); e2e baseline screenshots regenerated
+
+Gate evidence: lint and typecheck clean; unit 98 passed; content validation 14 passed; build OK. The full `npx playwright test` run passed 322 with 6 skipped. After the final contrast, overflow and preview-timing fixes, it was rerun per project: chromium + webkit 164 passed; firefox + mobile 158 passed, 6 skipped. The matrix found three real issues, all now fixed:
+- Light-theme line tags failed AA contrast.
+- The stage canvas overflowed at 390 px by 109 px.
+- The atlas heading assertion expected the old title.
+
+Lighthouse (mobile, simulated) performance after the fix: Atlas 93–94, World 93, Missions 93, Practice 94. Before the preview-timing fix, Atlas measured 86 and World 89.
