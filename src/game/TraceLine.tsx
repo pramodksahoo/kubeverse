@@ -30,7 +30,7 @@ export function TraceLine({ trace, p, sel, onPick }: { trace: Trace | null; p: n
 export function Passport({ trace, p, className = 'pass' }: { trace: Trace | null; p: number; className?: string }) {
   const v = passport(trace, p)
   return <div className={className} aria-label="Packet passport">
-    <h4><span>Packet passport</span><span>{v.id}</span></h4>
+    <h3><span>Packet passport</span><span>{v.id}</span></h3>
     <dl>
       <dt>src</dt><dd>{v.src}</dd>
       <dt>dst</dt><dd key={v.dst} className={v.dnat ? 'hot' : ''}>{v.dst}</dd>

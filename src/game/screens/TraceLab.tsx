@@ -49,10 +49,10 @@ export default function TraceLab() {
     <div className="screen-h"><div><h1>Trace Lab</h1><p>Every request you sent on shift, replayed station by station. Scrub, compare and learn where the time went.</p></div></div>
     <div className="lab">
       <nav className="panel blist" aria-label="Traces">
-        <h3>Your requests <span className="xpnum">{mine.length}</span></h3>
+        <h2>Your requests <span className="xpnum">{mine.length}</span></h2>
         {mine.length ? <ul className="plain">{mine.slice().reverse().map(t => <Row key={key(t)} t={t} sel={t === tr} onPick={() => pick(t)} />)}</ul>
           : <p className="faint lab-empty">None yet. <Link to="/play">Play Living Cluster</Link> and your requests show up here.</p>}
-        <h3>Sample traces <span className="xpnum">{SAMPLE_TRACES.length}</span></h3>
+        <h2>Sample traces <span className="xpnum">{SAMPLE_TRACES.length}</span></h2>
         <ul className="plain">{SAMPLE_TRACES.map(t => <Row key={key(t)} t={t} sel={t === tr} onPick={() => pick(t)} />)}</ul>
       </nav>
       <section className="panel detail" aria-live="polite" aria-label="Trace detail">
@@ -73,7 +73,7 @@ export default function TraceLab() {
           <Passport trace={tr} p={p} />
         </div>
         <div className="insp">
-          <h4><Icon name={h.icon} />Station {sel + 1}: {sel === 4 ? tr.pod : h.name}</h4>
+          <h3><Icon name={h.icon} />Station {sel + 1}: {sel === 4 ? tr.pod : h.name}</h3>
           <p>{I.what}</p>
           <div><div className="l">Look for it yourself</div><code>{I.cmd}</code></div>
           <div><div className="l">When it breaks</div><p>{I.fail}</p></div>

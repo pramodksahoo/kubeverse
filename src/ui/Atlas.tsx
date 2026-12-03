@@ -78,6 +78,7 @@ export function MissionIndex() {
   return <main className="page" id="main">
     <div className="section-heading"><div><div className="crumb">ALL MISSIONS</div><h1>Mission index</h1><p>{missions.length} missions across Kubernetes City, GitOps Railway, Helm Factory and the Junction.</p></div></div>
     <label className="search"><Search size={18} aria-hidden="true" /><input aria-label="Search missions" placeholder="Search by title or concept" value={q} onChange={e => setQ(e.target.value)} /></label>
+    <h2 className="sr-only">Results</h2>
     <MissionCards list={list} />
   </main>
 }
