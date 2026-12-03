@@ -76,10 +76,33 @@ Phase 5 gate evidence: lint and typecheck clean; unit 98 passed; build OK; `npx 
 Lighthouse 12 (mobile, simulated throttling, production preview), perf / a11y / best practices / SEO: Campaign 94/98/100/100 (LCP 2.6 s, CLS 0.032); Play 92/99/100/100 (2.9 s, 0.005); Trace Lab 93/99/100/100 (2.8 s, 0); Architecture 92/100/100/100 (2.9 s, 0.004); Pager Rush 94/100/100/100 (2.6 s, 0); Atlas 87/100/100/100 (3.5 s); Missions 87/98/100/100 (3.5 s); Practice 89/100/100/100 (3.2 s). Accessibility figures were measured before the heading fixes. LCP is 2.6–2.9 s on the game routes, above the 2.5 s target: it is render delay from downloading and running the 112 kB entry script on the simulated slow 4G and 4× CPU profile. The classic routes need the simulator (zod, yaml and the kernel) before first paint; see D19.
 
 ## Phase 6: Testing
-- [ ] 6.1 E2E matrix (chromium/firefox/webkit × 1440/1024/390 × dark/light)
-- [ ] 6.2 Feature e2e (theme, navigation, campaign/play, trace lab, rush, architecture, brand, reduced motion, resilience, network)
-- [ ] 6.3 axe on every route, both themes, desktop and phone
-- [ ] 6.4 Visual review of screenshot set
-- [ ] 6.5 Lighthouse ≥ 90/95/95/90
-- [ ] 6.6 Three consecutive green runs
-- [ ] 6.7 Push branch, open PR with report
+- [x] 6.1 E2E matrix (chromium/firefox/webkit × 1440/1024/390 × dark/light)
+- [x] 6.2 Feature e2e (theme, navigation, campaign/play, trace lab, rush, architecture, brand, reduced motion, resilience, network)
+- [x] 6.3 axe on every route, both themes, desktop and phone
+- [x] 6.4 Visual review of screenshot set
+- [x] 6.5 Lighthouse ≥ 90/95/95/90 (all routes but the mission stage; see D19)
+- [x] 6.6 Three consecutive green runs
+- [x] 6.7 Push branch, open PR with report
+
+Phase 6 gate evidence: lint and typecheck clean; unit 98 passed; content validation 14 passed; build OK. `npx playwright test` ran three times in a row: 322 passed and 6 skipped each time (9.8m, 9.7m, 9.7m). The skips are the matrix on the `mobile` project, which covers 390 px through every other spec (D20).
+
+- Matrix (`tests/e2e/matrix.spec.ts`): 11 routes × 1440/1024/390 × dark/light on chromium, firefox and webkit. Each cell checks for horizontal overflow and serious or critical axe results, and saves a screenshot. The 198 screenshots were reviewed through contact sheets. The only failure, Tokens overflowing at 390 px by 46 px, is fixed.
+- Feature specs (`tests/e2e/features.spec.ts`) cover theme, navigation, campaign/play, trace lab, rush, architecture, brand, reduced motion, storage resilience and the no-network rule.
+- Flakes found and fixed under repeated runs (D21): Pause did not cancel a pending autoplay start; the Architecture explanation panel's height changes made the page scroll clamp and moved the step dots under the pointer. A stress run of the architecture spec on webkit and mobile (`--repeat-each=10 --workers=4`) passed 140/140.
+
+Lighthouse 12 (mobile, simulated throttling, production preview), perf / a11y / best practices / SEO:
+
+| Route | Score | LCP |
+|---|---|---|
+| Campaign | 95/100/100/100 | 2.4 s |
+| Play | 92/100/100/100 | 2.9 s |
+| Trace Lab | 93/100/100/100 | 2.8 s |
+| Architecture | 92/100/100/100 | 2.9 s |
+| Pager Rush | 95/100/100/100 | 2.5 s |
+| Atlas | 92/100/100/100 | 3.0 s |
+| Missions | 93/100/100/100 | 2.8 s |
+| World | 91/100/100/100 | 3.1 s |
+| Mission stage | 88/100/100/100 | 3.4 s |
+| Practice | 93/100/100/100 | 2.8 s |
+
+Known limits: the mission stage scores 88 because the stage is the running simulation and needs the kernel to draw (D19). LCP is above 2.5 s on most routes under the simulated slow-4G, 4× CPU profile.
