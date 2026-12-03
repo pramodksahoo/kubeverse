@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent as RKE } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent as RKE } from 'react'
 import { Icon } from '../Icon'
 import { Cube } from '../Board'
 import { reducedMotion, sfx, toast } from '../feedback'
@@ -133,6 +133,7 @@ export default function Architecture() {
   const [note, setNote] = useState('')
   const ctrl = useRef(new AbortController())
   const playRef = useRef(false), speedRef = useRef(1), scRef = useRef(sc)
+  const side = useRef<HTMLElement>(null)
   const pkts = useRef<SVGGElement>(null), scroller = useRef<HTMLDivElement>(null), svg = useRef<SVGSVGElement>(null)
   const praised = useRef(false)
   speedRef.current = speed
@@ -194,11 +195,19 @@ export default function Architecture() {
     if (s.id === 'apply' && !praised.current) { praised.current = true; toast('Nicely traced. Try the next scenario above.') }
   }, [])
 
+  // Hold the panel at its tallest height in this scenario: if the page shrinks, the browser
+  // clamps scroll and the step controls jump under the pointer.
+  useLayoutEffect(() => {
+    const el = side.current
+    if (el) el.style.minHeight = Math.max(el.offsetHeight, parseFloat(el.style.minHeight) || 0) + 'px'
+  })
+
   const load = useCallback((s: Scenario, play: boolean) => {
     const sig = cancel()
     scRef.current = s
+    if (side.current) side.current.style.minHeight = ''
     setSc(s); setV(fresh(s)); setPlay(play)
-    if (play) void sleep(sig, reducedMotion() ? 100 : 700).then(() => { if (!sig.aborted) void playStep(s, 0) })
+    if (play) void sleep(sig, reducedMotion() ? 100 : 700).then(() => { if (!sig.aborted && playRef.current) void playStep(s, 0) })
   }, [playStep])
 
   const go = useCallback((i: number) => {
@@ -323,7 +332,7 @@ export default function Architecture() {
         </div>
       </section>
 
-      <aside className="ar-side" aria-label="Explanation">
+      <aside className="ar-side" aria-label="Explanation" ref={side}>
         <section className="panel ar-card" aria-live="polite" aria-label="Narrator">
           {!st ? <>
             <div className="ar-n"><span>{sc.title}</span><span>{N} steps</span></div>

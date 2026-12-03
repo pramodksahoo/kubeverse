@@ -90,6 +90,8 @@ test('keyboard steps, plays and pauses; arrows in the command box do not step', 
   await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
   await page.keyboard.press(' ');
   await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
+  // Pause either cancels the pending first step or lets the running one finish; let it settle.
+  await page.waitForTimeout(800);
   await page.getByRole('textbox', { name: 'kubectl command' }).focus();
   const before = await count(page).textContent();
   await page.keyboard.press('ArrowRight');
