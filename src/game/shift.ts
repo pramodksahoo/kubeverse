@@ -282,7 +282,7 @@ export function run(state: Shift, raw: string, call?: string): Frame[] {
   if (!input) return []
   const t = new Tape(state)
   const s = t.s
-  t.line('$ ' + input, 'c')
+  t.line('$ ' + input, 'c').cut()
   if (s.over || s.done) { t.line('The shift is over. Use the buttons to continue.', 'm'); return t.done() }
   const w = input.split(' ')
   if (input === 'help') { t.line(HELP, 'm'); return t.done() }
