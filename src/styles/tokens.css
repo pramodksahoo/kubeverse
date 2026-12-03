@@ -1,0 +1,113 @@
+/* KubeVerse design tokens. This is the only file allowed to contain literal colours
+   (enforced by tests/unit/tokens.test.ts). Dark is the default on bare :root; light values
+   apply when the system prefers light and nothing is saved, or when data-theme="light". */
+:root,[data-theme="dark"]{
+  --f-display:"Unbounded Variable","Figtree Variable",system-ui,sans-serif;
+  --f-ui:"Figtree Variable",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --f-mono:"JetBrains Mono Variable",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+
+  /* type scale and spacing scale */
+  --t-xs:11.5px;--t-sm:13px;--t-md:15px;--t-lg:17px;--t-xl:22px;--t-2xl:30px;--t-3xl:clamp(30px,4.2vw,46px);
+  --s-1:4px;--s-2:8px;--s-3:12px;--s-4:16px;--s-5:24px;--s-6:32px;--s-7:48px;
+  --measure:68ch;
+
+  --bg:#0A1220;--bg2:#0E182B;--panel:#132039;--panel2:#1A2B49;--edge:#2D4266;--edge2:#1F3050;
+  --ink:#EAF1FB;--muted:#A8B8D2;--faint:#8296B8;
+  --k8s:#58A6FF;--argo:#FF9F57;--helm:#A98BFF;--junc:#F472B6;
+  --gold:#F5C451;--gold-ink:#F5C451;--ok:#34D399;--bad:#FB7185;--warn:#FBBF24;
+  --go:#6BB0FF;--go-h:#8CC3FF;--go-d:#2F6DB8;--on-go:#06142B;--on-ok:#04210F;--on-bad:#2B0610;
+  --focus:#8CC8FF;--shadow:0 20px 50px rgba(2,6,18,.55);
+  --tile-top:#1C2F52;--tile-side:#0F1D38;--tile-dead:#121B2C;--tile-dead-side:#0B1322;
+  --board-bg:radial-gradient(700px 380px at 50% 40%,#17294A,#0C1528);
+  --pk-req:#5BB0FF;--pk-ok:#4ADE80;--pk-bad:#FF6B86;--pk-ctl:#B197FC;
+  --pod1:#6EE7B7;--pod2:#2FB887;--pod3:#1F8A66;--unk1:#8FA3C7;--unk2:#667DA6;--unk3:#51658C;--bad1:#FF9DB0;--bad2:#E5546F;--bad3:#B33A52;
+  --c-req:#5BA8FF;--c-write:#FBBF24;--c-watch:#2DD4BF;--c-resp:#4ADE80;--c-data:#C084FC;--c-health:#94A3B8;
+  color-scheme:dark;
+
+
+
+  /* further reference literals, tokenised */
+  --confetti-shadow:#1A1230;--scrim:rgba(2,6,18,.62);--glow:rgba(255,255,255,.9);--white:#FFFFFF;--on-gold:#2A1A00;--black:#000000;
+
+
+  /* terminal (stays dark in both themes) */
+  --term-bg:#081020;--term-ink:#D8E4F5;--term-out:#B9C8DE;--term-dim:#8A9CBD;--term-cmd:#8CC3FF;--term-err:#FF9DB0;--term-ok:#6EE7B7;
+
+  /* world renderer palette (Kubernetes City, GitOps Railway, Helm Factory) */
+  --map-bg:#0C1528;--map-grid:#16233E;--map-line:#3A5380;--map-rail:#6A7FA6;
+  --map-island:#1F3A63;--map-island-off:#252C3A;--map-cliff:#162B4C;--map-cliff-side:#0F1F3A;--map-bar:#1F3050;--map-lot:#1A2B49;--map-lot-edge:#2D4266;
+  --w-on-block:#0B1426;--w-on-block-2:#24324D;--w-on-block-warn:#8A3C10;--w-on-block-bad:#5A0F0A;
+
+
+
+  --w-pod-pend-top:#B7BFCF;--w-pod-pend-front:#7D879B;--w-pod-pend-side:#646E82;
+  --w-pod-new-top:#8CC3FF;--w-pod-new-front:#3F74B8;--w-pod-new-side:#335E96;
+  --w-pod-warn-top:#F5C451;--w-pod-warn-front:#A27C1F;--w-pod-warn-side:#806118;
+  --w-cp-top:#9CC6FF;--w-cp-front:#3F6BA8;--w-cp-side:#30558A;
+  --w-svc-top:#C9B6FF;--w-svc-front:#6C5AA8;--w-svc-side:#584A8C;
+  --w-ws-top:#F7D9A8;--w-ws-front:#8F7442;--w-ws-side:#735D35;
+  --w-git-top:#FFC28F;--w-git-front:#9A6436;--w-git-side:#7A4F2B;
+  --w-mach-top:#BCCAE0;--w-mach-front:#5A6A84;--w-mach-side:#46546B;
+  --w-down-top:#7B8291;
+  --w-res-front:#2B3A57;--w-res-side:#22304A;
+  --w-doc-top:#E6EEF9;--w-doc-front:#7F8DA6;--w-doc-side:#66728A;
+  --w-val-1:#8FE3D0;--w-val-2:#FFC28F;--w-val-3:#C9B6FF;--w-val-4:#FFA69A;--w-val-5:#9CC6FF;--w-val-6:#EEE38A;
+  /* WebGL materials (plain hex so three.js can parse them) */
+  --w3-ground:#253949;--w3-road:#364B59;--w3-cp:#CADBCC;--w3-cp-base:#293B46;--w3-cp-glow:#D8F6E3;--w3-online:#62DCC3;--w3-offline:#F98F69;
+  --w3-node:#769FB6;--w3-node-off:#795D58;--w3-pod:#364654;--w3-pod-base:#263D4A;--w3-svc:#A998DB;--w3-svc-top:#A99BE4;--w3-svc-base:#788BA7;
+  --w3-key:#FEF1CA;--w3-fill:#9BBCFF;
+
+  /* aliases used by the mission stage stylesheet */
+  
+}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){
+  --bg:#F2F6FC;--bg2:#E8EEF8;--panel:#FFFFFF;--panel2:#F3F6FC;--edge:#B9C8E0;--edge2:#D9E2F0;
+  --ink:#0E1A33;--muted:#475875;--faint:#566A8B;
+  --k8s:#1856BE;--argo:#C2540A;--helm:#6A40D6;--junc:#C21F70;
+  --gold:#E8A317;--gold-ink:#8F5A00;--ok:#0B8A5C;--bad:#C42645;--warn:#8F5A00;
+  --go:#1F5FD6;--go-h:#2F70E8;--go-d:#143F94;--on-go:#FFFFFF;--on-ok:#FFFFFF;--on-bad:#FFFFFF;
+  --focus:#1F5FD6;--shadow:0 16px 40px rgba(30,50,100,.16);
+  --tile-top:#E3ECFB;--tile-side:#C3D3EE;--tile-dead:#D6DCE8;--tile-dead-side:#BCC5D6;
+  --board-bg:radial-gradient(700px 380px at 50% 40%,#FFFFFF,#E6EEF9);
+  --pk-req:#1D63D6;--pk-ok:#0B8A5C;--pk-bad:#D12C4C;--pk-ctl:#6A40D6;
+  --pod1:#3BD19A;--pod2:#22A877;--pod3:#178058;--unk1:#A4B2CB;--unk2:#8496B5;--unk3:#6B7C9C;--bad1:#F5758B;--bad2:#DA4560;--bad3:#B0304A;
+  --c-req:#1D63D6;--c-write:#B45309;--c-watch:#0F8A8A;--c-resp:#0B8A5C;--c-data:#8E3FD1;--c-health:#5B6B85;
+  color-scheme:light;
+  --scrim:rgba(14,26,51,.45);--glow:rgba(255,255,255,.95);
+  --map-bg:#E6EEF9;--map-grid:#D5E0F0;--map-line:#8FA5C8;--map-rail:#7D8FB0;
+  --map-island:#C7D8F2;--map-island-off:#D6DCE8;--map-cliff:#A9BFE2;--map-cliff-side:#93AAD2;--map-bar:#D9E2F0;--map-lot:#EEF3FB;--map-lot-edge:#C3D3EE;
+  --w-res-front:#9DB0CF;--w-res-side:#8296B8;
+  --w-pod-pend-top:#C9D0DC;--w-pod-pend-front:#9AA3B5;--w-pod-pend-side:#808A9E;
+  --w3-ground:#C7D8F2;--w3-road:#A9BFE2;--w3-cp-base:#93AAD2;--w3-pod:#9DB0CF;--w3-pod-base:#8296B8;--w3-node-off:#B9A9B0;
+}}
+[data-theme="light"]{
+  --bg:#F2F6FC;--bg2:#E8EEF8;--panel:#FFFFFF;--panel2:#F3F6FC;--edge:#B9C8E0;--edge2:#D9E2F0;
+  --ink:#0E1A33;--muted:#475875;--faint:#566A8B;
+  --k8s:#1856BE;--argo:#C2540A;--helm:#6A40D6;--junc:#C21F70;
+  --gold:#E8A317;--gold-ink:#8F5A00;--ok:#0B8A5C;--bad:#C42645;--warn:#8F5A00;
+  --go:#1F5FD6;--go-h:#2F70E8;--go-d:#143F94;--on-go:#FFFFFF;--on-ok:#FFFFFF;--on-bad:#FFFFFF;
+  --focus:#1F5FD6;--shadow:0 16px 40px rgba(30,50,100,.16);
+  --tile-top:#E3ECFB;--tile-side:#C3D3EE;--tile-dead:#D6DCE8;--tile-dead-side:#BCC5D6;
+  --board-bg:radial-gradient(700px 380px at 50% 40%,#FFFFFF,#E6EEF9);
+  --pk-req:#1D63D6;--pk-ok:#0B8A5C;--pk-bad:#D12C4C;--pk-ctl:#6A40D6;
+  --pod1:#3BD19A;--pod2:#22A877;--pod3:#178058;--unk1:#A4B2CB;--unk2:#8496B5;--unk3:#6B7C9C;--bad1:#F5758B;--bad2:#DA4560;--bad3:#B0304A;
+  --c-req:#1D63D6;--c-write:#B45309;--c-watch:#0F8A8A;--c-resp:#0B8A5C;--c-data:#8E3FD1;--c-health:#5B6B85;
+  color-scheme:light;
+  --scrim:rgba(14,26,51,.45);--glow:rgba(255,255,255,.95);
+  --map-bg:#E6EEF9;--map-grid:#D5E0F0;--map-line:#8FA5C8;--map-rail:#7D8FB0;
+  --map-island:#C7D8F2;--map-island-off:#D6DCE8;--map-cliff:#A9BFE2;--map-cliff-side:#93AAD2;--map-bar:#D9E2F0;--map-lot:#EEF3FB;--map-lot-edge:#C3D3EE;
+  --w-res-front:#9DB0CF;--w-res-side:#8296B8;
+  --w-pod-pend-top:#C9D0DC;--w-pod-pend-front:#9AA3B5;--w-pod-pend-side:#808A9E;
+  --w3-ground:#C7D8F2;--w3-road:#A9BFE2;--w3-cp-base:#93AAD2;--w3-pod:#9DB0CF;--w3-pod-base:#8296B8;--w3-node-off:#B9A9B0;
+}
+/* Derived tokens are redeclared on every themed element so a nested [data-theme] panel recomputes them. */
+:root,[data-theme]{
+  --k8s-t:color-mix(in srgb,var(--k8s) 15%,transparent);--argo-t:color-mix(in srgb,var(--argo) 15%,transparent);--helm-t:color-mix(in srgb,var(--helm) 16%,transparent);
+  --junc-t:color-mix(in srgb,var(--junc) 15%,transparent);--gold-t:color-mix(in srgb,var(--gold) 16%,transparent);--ok-t:color-mix(in srgb,var(--ok) 14%,transparent);
+  --bad-t:color-mix(in srgb,var(--bad) 14%,transparent);--warn-t:color-mix(in srgb,var(--warn) 15%,transparent);--bg-glow-a:color-mix(in srgb,var(--helm) 13%,transparent);
+  --bg-glow-b:color-mix(in srgb,var(--k8s) 9%,transparent);--map-ink:var(--ink);--map-muted:var(--muted);--map-road:var(--helm);--map-card:var(--panel);--map-ok:var(--ok);
+  --w-pod-ok-top:var(--pod1);--w-pod-ok-front:var(--pod2);--w-pod-ok-side:var(--pod3);--w-pod-off-top:var(--unk1);--w-pod-off-front:var(--unk2);--w-pod-off-side:var(--unk3);
+  --w-pod-err-top:var(--bad1);--w-pod-err-front:var(--bad2);--w-pod-err-side:var(--bad3);--surface:var(--bg2);--line:var(--edge);--accent:var(--go);--accent-ink:var(--on-go);
+  --danger:var(--bad);
+}
+html.theming *,html.theming *::before,html.theming *::after{transition:background-color .4s,color .4s,border-color .4s,fill .4s,stroke .4s,box-shadow .4s!important}

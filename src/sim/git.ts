@@ -156,15 +156,3 @@ export function git(w: World, args: string[], flags: Map<string, string>): strin
       return fail('git: unsupported subcommand ' + (verb ?? '') + '. Supported: status, add, rm, commit, push, log, diff, show, revert')
   }
 }
-
-export function gitSummary(w: World) {
-  const tree = worktree(w), head = headTree(w)
-  const ahead = ancestry(w, w.git.head).findIndex(c => c.id === w.git.remote)
-  return {
-    dirty: changes(w.git.index, tree).length,
-    staged: changes(head, w.git.index).length,
-    ahead: Math.max(0, ahead),
-    local: ancestry(w, w.git.head).slice(0, 6),
-    remote: w.git.remote,
-  }
-}

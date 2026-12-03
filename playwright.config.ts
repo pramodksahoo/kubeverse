@@ -3,7 +3,8 @@ import { defineConfig, devices } from '@playwright/test';
 const baseURL = 'http://127.0.0.1:4173/kubeverse/';
 
 export default defineConfig({
-  testDir: './tests/e2e',
+  testDir: './tests',
+  testMatch: /(e2e|baseline)\/.*\.spec\.ts$/,
   retries: 0,
   workers: 2,
   timeout: 45_000,

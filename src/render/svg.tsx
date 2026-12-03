@@ -20,7 +20,7 @@ export function Block({ r, depth = 10, top, front, side, dashed }: { r: Rect; de
   return <g>
     <polygon points={`${r.x},${r.y + r.h} ${r.x + r.w},${r.y + r.h} ${r.x + r.w + d},${r.y + r.h - d * .6} ${r.x + d},${r.y + r.h - d * .6}`} fill={front} opacity={.9} />
     <polygon points={`${r.x + r.w},${r.y} ${r.x + r.w + d},${r.y - d * .6} ${r.x + r.w + d},${r.y + r.h - d * .6} ${r.x + r.w},${r.y + r.h}`} fill={side} />
-    <rect x={r.x} y={r.y} width={r.w} height={r.h} rx={4} fill={top} stroke={dashed ? '#e9a23b' : 'none'} strokeDasharray={dashed ? '5 4' : undefined} strokeWidth={dashed ? 2 : 0} />
+    <rect x={r.x} y={r.y} width={r.w} height={r.h} rx={4} fill={top} stroke={dashed ? 'var(--warn)' : 'none'} strokeDasharray={dashed ? '5 4' : undefined} strokeWidth={dashed ? 2 : 0} />
   </g>
 }
 

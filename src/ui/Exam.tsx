@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Trophy } from 'lucide-react'
-import { getExam, getProgress, getWarning, saveExam } from '../session'
-import { missionById } from '../content/catalog'
+import { getExam, getProgress, getWarning, saveExam } from '../sessionStore'
+import { summaryById } from '../content/summaries'
 
 interface Question { id: string; area: string; prompt: string; choices: string[]; correct: number[]; explanation: string; mission: string }
 
@@ -35,7 +35,7 @@ export default function Exam() {
     update({ ...state, answers: { ...state.answers, [q.id]: picks } })
   }
   const theory = questions.reduce((s, q) => s + score(q, state.answers[q.id] ?? []), 0)
-  const prac = practical.map(id => { const p = getProgress(id); const m = missionById(id); return { m, done: p ? p.filter(Boolean).length : 0, total: m.steps.length } })
+  const prac = practical.map(id => { const p = getProgress(id); const m = summaryById(id); return { m, done: p ? p.filter(Boolean).length : 0, total: m.objectives } })
   const pracScore = prac.reduce((s, x) => s + x.done / x.total, 0)
   const answered = questions.filter(q => (state.answers[q.id] ?? []).length).length
   const pct = Math.round(((theory + pracScore) / (questions.length + practical.length)) * 100)
@@ -50,7 +50,7 @@ export default function Exam() {
           {q.choices.map((c, i) => <label key={c} className={state.submitted ? (q.correct.includes(i) ? 'right' : picks.includes(i) ? 'wrong' : '') : ''}>
             <input type={multi ? 'checkbox' : 'radio'} name={q.id} checked={picks.includes(i)} onChange={() => toggle(q, i)} /> {c}
           </label>)}
-          {state.submitted && <p role="note"><b>{Math.round(score(q, picks) * 100)}%</b> · {q.explanation} <Link to={'/mission/' + q.mission}>Explore in {missionById(q.mission).title}</Link></p>}
+          {state.submitted && <p role="note"><b>{Math.round(score(q, picks) * 100)}%</b> · {q.explanation} <Link to={'/mission/' + q.mission}>Explore in {summaryById(q.mission).title}</Link></p>}
         </fieldset>
       })}
       <section className="practical">

@@ -29,12 +29,12 @@ export function cityLayout(w: World): Layout {
 
 function podColors(w: World, p: Pod) {
   const node = w.nodes.find(n => n.name === p.node)
-  if (node?.disconnected != null) return { top: '#5d6662', front: '#3d4441', side: '#2f3533', state: 'unreachable' }
-  if (p.phase === 'ImagePullBackOff') return { top: '#e0645a', front: '#8e3530', side: '#6d2824', state: 'ImagePullBackOff' }
-  if (p.phase === 'Pending') return { top: '#8b8f7e', front: '#5f6356', side: '#4b4f44', state: 'Pending' }
-  if (p.phase === 'ContainerCreating') return { top: '#7fb0d8', front: '#3f6b8c', side: '#335871', state: 'ContainerCreating' }
-  if (!isReady(w, p)) return { top: '#e6b84f', front: '#8d6d22', side: '#6f561c', state: 'Running, not Ready' }
-  return { top: '#7fdcb0', front: '#2f8a6a', side: '#256c53', state: 'Running, Ready' }
+  if (node?.disconnected != null) return { top: 'var(--w-pod-off-top)', front: 'var(--w-pod-off-front)', side: 'var(--w-pod-off-side)', state: 'unreachable' }
+  if (p.phase === 'ImagePullBackOff') return { top: 'var(--w-pod-err-top)', front: 'var(--w-pod-err-front)', side: 'var(--w-pod-err-side)', state: 'ImagePullBackOff' }
+  if (p.phase === 'Pending') return { top: 'var(--w-pod-pend-top)', front: 'var(--w-pod-pend-front)', side: 'var(--w-pod-pend-side)', state: 'Pending' }
+  if (p.phase === 'ContainerCreating') return { top: 'var(--w-pod-new-top)', front: 'var(--w-pod-new-front)', side: 'var(--w-pod-new-side)', state: 'ContainerCreating' }
+  if (!isReady(w, p)) return { top: 'var(--w-pod-warn-top)', front: 'var(--w-pod-warn-front)', side: 'var(--w-pod-warn-side)', state: 'Running, not Ready' }
+  return { top: 'var(--w-pod-ok-top)', front: 'var(--w-pod-ok-front)', side: 'var(--w-pod-ok-side)', state: 'Running, Ready' }
 }
 
 export default function City({ world: w, request, ...p }: RendererProps & { world: World; request: Request | null }) {
@@ -60,20 +60,20 @@ export default function City({ world: w, request, ...p }: RendererProps & { worl
       const r = at('node/' + n.name)!
       const off = n.disconnected !== null
       return <g key={'hb' + n.name}>
-        <path d={`M${r.x + r.w / 2} ${r.y} C ${r.x + r.w / 2} ${r.y - 90}, ${cp.x + cp.w / 2} ${cp.y + cp.h + 60}, ${cp.x + cp.w / 2} ${cp.y + cp.h}`} fill="none" stroke={off ? '#e0645a' : 'var(--map-line)'} strokeWidth={1.5} strokeDasharray={off ? '3 9' : '2 4'} />
-        {p.xray && <Label x={r.x + r.w / 2 + 6} y={r.y - 12} size={11} mono fill={off ? '#f0948c' : 'var(--map-muted)'}>{off ? 'no heartbeat since T' + n.disconnected : 'heartbeat ok'}</Label>}
+        <path d={`M${r.x + r.w / 2} ${r.y} C ${r.x + r.w / 2} ${r.y - 90}, ${cp.x + cp.w / 2} ${cp.y + cp.h + 60}, ${cp.x + cp.w / 2} ${cp.y + cp.h}`} fill="none" stroke={off ? 'var(--bad)' : 'var(--map-line)'} strokeWidth={1.5} strokeDasharray={off ? '3 9' : '2 4'} />
+        {p.xray && <Label x={r.x + r.w / 2 + 6} y={r.y - 12} size={11} mono fill={off ? 'var(--bad)' : 'var(--map-muted)'}>{off ? 'no heartbeat since T' + n.disconnected : 'heartbeat ok'}</Label>}
       </g>
     })}
     <Hit id="control-plane" label={`Control plane: API server · etcd · scheduler, controllers: deploy, rs, node, ${w.namespaces.length} namespaces · tick ${w.tick}`} {...p}>
-      <Block r={cp} depth={14} top="#a3c7e8" front="#4d6f8f" side="#3c5a75" />
-      <Label x={cp.x + 14} y={cp.y + 26} size={15} weight={700} fill="#10202c">Control plane</Label>
-      <Label x={cp.x + 14} y={cp.y + 48} size={11} fill="#1d3344">API server · etcd · scheduler</Label>
-      <Label x={cp.x + 14} y={cp.y + 66} size={11} fill="#1d3344">controllers: deploy, rs, node</Label>
-      <Label x={cp.x + 14} y={cp.y + 86} size={10} mono fill="#1d3344">{w.namespaces.length} namespaces · tick {w.tick}</Label>
+      <Block r={cp} depth={14} top="var(--w-cp-top)" front="var(--w-cp-front)" side="var(--w-cp-side)" />
+      <Label x={cp.x + 14} y={cp.y + 26} size={15} weight={700} fill="var(--w-on-block)">Control plane</Label>
+      <Label x={cp.x + 14} y={cp.y + 48} size={11} fill="var(--w-on-block-2)">API server · etcd · scheduler</Label>
+      <Label x={cp.x + 14} y={cp.y + 66} size={11} fill="var(--w-on-block-2)">controllers: deploy, rs, node</Label>
+      <Label x={cp.x + 14} y={cp.y + 86} size={10} mono fill="var(--w-on-block-2)">{w.namespaces.length} namespaces · tick {w.tick}</Label>
     </Hit>
     {w.deployments.slice(0, 4).map(d => {
       const id = 'deploy/' + d.namespace + '/' + d.name, r = at(id)!, s = deploymentStatus(w, d)
-      const color = s.failing ? '#e0645a' : s.complete ? '#7fdcb0' : '#e6b84f'
+      const color = s.failing ? 'var(--bad)' : s.complete ? 'var(--ok)' : 'var(--warn)'
       return <Hit key={id} id={id} label={`Deployment ${d.name}: ${s.ready} of ${d.replicas} ready, image ${d.template.image}`} {...p}>
         <rect x={r.x} y={r.y} width={r.w} height={r.h} rx={6} fill="var(--map-card)" stroke={color} strokeWidth={2} />
         <Label x={r.x + 10} y={r.y + 17} size={12} weight={700}>{d.name}</Label>
@@ -99,14 +99,14 @@ export default function City({ world: w, request, ...p }: RendererProps & { worl
           const pr = at('pod/' + pod.namespace + '/' + pod.name)
           if (!pr) return null
           const unreachable = w.nodes.find(n => n.name === pod.node)?.disconnected != null
-          return <path key={pod.name} d={`M${r.x + r.w / 2} ${r.y + r.h} L ${pr.x + pr.w / 2} ${pr.y}`} stroke={unreachable ? '#e0645a' : 'var(--map-road)'} strokeWidth={unreachable ? 1.5 : 3} strokeDasharray={unreachable ? '6 5' : undefined} opacity={.75}>
+          return <path key={pod.name} d={`M${r.x + r.w / 2} ${r.y + r.h} L ${pr.x + pr.w / 2} ${pr.y}`} stroke={unreachable ? 'var(--bad)' : 'var(--map-road)'} strokeWidth={unreachable ? 1.5 : 3} strokeDasharray={unreachable ? '6 5' : undefined} opacity={.75}>
             <title>{unreachable ? 'Still advertised in EndpointSlice but node unreachable' : 'Ready endpoint ' + pod.ip}</title>
           </path>
         })}
         <Hit id={id} label={`Service ${s.name}: ClusterIP ${s.clusterIP}, port ${s.port}, ${eps.length} ready endpoints`} {...p}>
-          <Block r={r} depth={8} top="#c9b6f2" front="#6c5a99" side="#584a80" />
-          <Label x={r.x + 10} y={r.y + 19} size={12} weight={700} fill="#1e1533">svc/{s.name}</Label>
-          <Label x={r.x + 10} y={r.y + 36} size={10} mono fill="#2d2246">{p.xray ? s.clusterIP + ':' + s.port + '→' + s.targetPort : eps.length + ' endpoints'}</Label>
+          <Block r={r} depth={8} top="var(--w-svc-top)" front="var(--w-svc-front)" side="var(--w-svc-side)" />
+          <Label x={r.x + 10} y={r.y + 19} size={12} weight={700} fill="var(--w-on-block)">svc/{s.name}</Label>
+          <Label x={r.x + 10} y={r.y + 36} size={10} mono fill="var(--w-on-block-2)">{p.xray ? s.clusterIP + ':' + s.port + '→' + s.targetPort : eps.length + ' endpoints'}</Label>
         </Hit>
       </g>
     })}
@@ -120,9 +120,9 @@ export default function City({ world: w, request, ...p }: RendererProps & { worl
         <Hit id={id} label={`Node ${n.name} ${status}, cpu ${used}/${n.cpu}m${off ? ' · UNREACHABLE' : ''} requested, ${pods.length} Pods`} {...p}>
           <Block r={r} depth={18} top={off ? 'var(--map-island-off)' : 'var(--map-island)'} front="var(--map-cliff)" side="var(--map-cliff-side)" dashed={n.cordoned} />
           <Label x={r.x + 14} y={r.y + 26} size={15} weight={700}>{n.name}</Label>
-          <Label x={r.x + r.w - 14} y={r.y + 26} size={11} anchor="end" mono fill={n.notReady ? '#f0948c' : 'var(--map-ok)'}>{status}</Label>
+          <Label x={r.x + r.w - 14} y={r.y + 26} size={11} anchor="end" mono fill={n.notReady ? 'var(--bad)' : 'var(--map-ok)'}>{status}</Label>
           <rect x={r.x + 14} y={r.y + 40} width={r.w - 28} height={8} rx={4} fill="var(--map-bar)" />
-          <rect x={r.x + 14} y={r.y + 40} width={Math.min(1, used / n.cpu) * (r.w - 28)} height={8} rx={4} fill={used > n.cpu ? '#e0645a' : 'var(--map-ok)'} />
+          <rect x={r.x + 14} y={r.y + 40} width={Math.min(1, used / n.cpu) * (r.w - 28)} height={8} rx={4} fill={used > n.cpu ? 'var(--bad)' : 'var(--map-ok)'} />
           <Label x={r.x + 14} y={r.y + 64} size={10} mono fill="var(--map-muted)">cpu {used}/{n.cpu}m{off ? ' · UNREACHABLE' : ''}</Label>
         </Hit>
       </g>
@@ -134,15 +134,15 @@ export default function City({ world: w, request, ...p }: RendererProps & { worl
       const hidden = pod.node === null
       return <Hit key={id} id={id} label={`Pod ${pod.name}: ${c.state}, image ${pod.image}${pod.node ? ', on ' + pod.node : ', not scheduled'}`} {...p}>
         {hidden ? <rect {...rect(r)} rx={4} fill={c.top} opacity={.85} /> : <Block r={r} depth={9} top={c.top} front={c.front} side={c.side} />}
-        <Label x={r.x + 6} y={r.y + 15} size={10} weight={700} fill="#0f1a15" mono>{short(pod.name)}</Label>
-        {!hidden && <Label x={r.x + 6} y={r.y + 30} size={9} fill="#0f1a15" mono>{p.xray ? pod.ip || 'no IP' : pod.image.split(':')[1] ?? pod.image}</Label>}
+        <Label x={r.x + 6} y={r.y + 15} size={10} weight={700} fill="var(--w-on-block)" mono>{short(pod.name)}</Label>
+        {!hidden && <Label x={r.x + 6} y={r.y + 30} size={9} fill="var(--w-on-block)" mono>{p.xray ? pod.ip || 'no IP' : pod.image.split(':')[1] ?? pod.image}</Label>}
         {p.xray && !hidden && <Label x={r.x} y={r.y + r.h + 13} size={9} mono fill="var(--map-muted)">{c.state}</Label>}
       </Hit>
     })}
     {tracePath && request && <g pointerEvents="none">
-      <polyline points={tracePath.map(x => x.join(',')).join(' ')} fill="none" stroke={request.ok ? '#bef580' : '#ff7b6e'} strokeWidth={5} strokeLinejoin="round" opacity={.9} />
-      {!request.ok && <g transform={`translate(${tracePath.at(-1)![0]} ${tracePath.at(-1)![1]})`}><circle r={13} fill="#ff7b6e" /><path d="M-5-5L5 5M5-5L-5 5" stroke="#2a0b08" strokeWidth={3} /></g>}
-      {!p.reduced && request.tick === w.tick && <circle r={7} fill="#fff"><animateMotion dur="1.2s" repeatCount="1" fill="freeze" path={'M' + tracePath.map(x => x.join(' ')).join(' L ')} /></circle>}
+      <polyline points={tracePath.map(x => x.join(',')).join(' ')} fill="none" stroke={request.ok ? 'var(--pk-ok)' : 'var(--pk-bad)'} strokeWidth={5} strokeLinejoin="round" opacity={.9} />
+      {!request.ok && <g transform={`translate(${tracePath.at(-1)![0]} ${tracePath.at(-1)![1]})`}><circle r={13} fill="var(--pk-bad)" /><path d="M-5-5L5 5M5-5L-5 5" stroke="var(--on-bad)" strokeWidth={3} /></g>}
+      {!p.reduced && request.tick === w.tick && <circle r={7} fill="var(--pk-req)"><animateMotion dur="1.2s" repeatCount="1" fill="freeze" path={'M' + tracePath.map(x => x.join(' ')).join(' L ')} /></circle>}
     </g>}
   </Viewport>
 }

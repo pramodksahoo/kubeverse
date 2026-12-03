@@ -3,7 +3,7 @@ import { compare } from '../sim/argocd'
 import { Block, Hit, Label, Viewport, type Layout, type RendererProps } from './svg'
 
 const W = 1000, H = 640
-const palette = ['#9fd3c7', '#f2c58a', '#c9b6f2', '#f29a8a', '#a3c7e8', '#e6dc7f']
+const palette = ['var(--w-val-1)', 'var(--w-val-2)', 'var(--w-val-3)', 'var(--w-val-4)', 'var(--w-val-5)', 'var(--w-val-6)']
 
 export function factoryLayout(w: World): Layout {
   const l: Layout = new Map()
@@ -36,20 +36,20 @@ export default function Factory({ world: w, ...p }: RendererProps & { world: Wor
       </g>
     })}
     <Hit id="helm/render" label={r ? `Template renderer: chart ${r.chart}, ${r.error ? 'failed: ' + r.error : r.documents.length + ' documents rendered'}` : 'Template renderer: idle'} {...p}>
-      <Block r={machine} depth={16} top={r?.error ? '#e0645a' : '#b9c7d6'} front="#566577" side="#45515f" />
-      <Label x={machine.x + 16} y={machine.y + 28} size={15} weight={700} fill="#152030">Template press</Label>
-      <Label x={machine.x + 16} y={machine.y + 50} size={11} mono fill="#152030">{r ? r.chart : 'idle'}</Label>
-      <Label x={machine.x + 16} y={machine.y + 70} size={11} fill="#152030">{r ? r.mode + ' · release ' + r.release + ' · tick ' + r.tick : 'waiting for a render'}</Label>
+      <Block r={machine} depth={16} top={r?.error ? 'var(--w-pod-err-top)' : 'var(--w-mach-top)'} front="var(--w-mach-front)" side="var(--w-mach-side)" />
+      <Label x={machine.x + 16} y={machine.y + 28} size={15} weight={700} fill="var(--w-on-block)">Template press</Label>
+      <Label x={machine.x + 16} y={machine.y + 50} size={11} mono fill="var(--w-on-block)">{r ? r.chart : 'idle'}</Label>
+      <Label x={machine.x + 16} y={machine.y + 70} size={11} fill="var(--w-on-block)">{r ? r.mode + ' · release ' + r.release + ' · tick ' + r.tick : 'waiting for a render'}</Label>
       {r?.error && <foreignObject x={machine.x + 12} y={machine.y + 82} width={machine.w - 24} height={80}><p className="svg-note error">{r.error}</p></foreignObject>}
-      {r && !r.error && <Label x={machine.x + 16} y={machine.y + 96} size={11} fill="#152030">{r.documents.length} manifest(s) pressed</Label>}
+      {r && !r.error && <Label x={machine.x + 16} y={machine.y + 96} size={11} fill="var(--w-on-block)">{r.documents.length} manifest(s) pressed</Label>}
     </Hit>
     {r && !r.error && r.documents.slice(0, 6).map((d, i) => {
       const b = l.get('doc/' + i)!
       return <g key={i}>
         <path d={`M${machine.x + machine.w} ${machine.y + 50 + i * 16} C ${b.x - 30} ${machine.y + 50 + i * 16}, ${b.x - 30} ${b.y + b.h / 2}, ${b.x} ${b.y + b.h / 2}`} fill="none" stroke="var(--map-rail)" strokeWidth={2} />
-        <Block r={b} depth={6} top="#e8eee6" front="#7f8b82" side="#66716a" />
-        <Label x={b.x + 10} y={b.y + 21} size={11} weight={700} fill="#16241d" mono>{d.kind}/{d.name}</Label>
-        {p.xray && <Label x={b.x + b.w - 8} y={b.y + 21} size={9} anchor="end" fill="#465a4b" mono>{d.source.split('/').pop()}</Label>}
+        <Block r={b} depth={6} top="var(--w-doc-top)" front="var(--w-doc-front)" side="var(--w-doc-side)" />
+        <Label x={b.x + 10} y={b.y + 21} size={11} weight={700} fill="var(--w-on-block)" mono>{d.kind}/{d.name}</Label>
+        {p.xray && <Label x={b.x + b.w - 8} y={b.y + 21} size={9} anchor="end" fill="var(--w-on-block-2)" mono>{d.source.split('/').pop()}</Label>}
       </g>
     })}
     {r && <g>
@@ -62,7 +62,7 @@ export default function Factory({ world: w, ...p }: RendererProps & { world: Wor
     {helmApps.map((a, i) => {
       const c = compare(w, a)
       return <g key={a.name}>
-        <rect x={680} y={330 + i * 46} width={290} height={38} rx={6} fill="var(--map-card)" stroke="#f2c58a" strokeDasharray="4 3" />
+        <rect x={680} y={330 + i * 46} width={290} height={38} rx={6} fill="var(--map-card)" stroke="var(--w-git-top)" strokeDasharray="4 3" />
         <Label x={692} y={346 + i * 46} size={11} weight={700}>Argo CD renders {a.path} for app/{a.name}</Label>
         <Label x={692} y={362 + i * 46} size={10} mono fill="var(--map-muted)">{c.error ? c.error.slice(0, 44) : c.desired.length + ' manifests · no Helm release record'}</Label>
       </g>
@@ -77,11 +77,11 @@ export default function Factory({ world: w, ...p }: RendererProps & { world: Wor
         <Label x={b.x + 14} y={b.y + 24} size={14} weight={700}>release/{rel.name}</Label>
         <Label x={b.x + b.w - 14} y={b.y + 24} size={10} anchor="end" mono fill="var(--map-muted)">ns {rel.namespace}</Label>
         {rel.revisions.slice(-5).map((rv, i) => {
-          const color = rv.status === 'deployed' ? '#7fdcb0' : rv.status === 'failed' ? '#e0645a' : rv.status === 'uninstalled' ? '#6b706d' : '#a3b0a8'
+          const color = rv.status === 'deployed' ? 'var(--w-pod-ok-top)' : rv.status === 'failed' ? 'var(--w-pod-err-top)' : rv.status === 'uninstalled' ? 'var(--w-down-top)' : 'var(--w-pod-pend-top)'
           return <g key={rv.revision}>
             <rect x={b.x + 14 + i * 56} y={b.y + 44} width={48} height={54} rx={4} fill={color} />
-            <Label x={b.x + 38 + i * 56} y={b.y + 68} size={15} weight={700} anchor="middle" fill="#0f1a15">{rv.revision}</Label>
-            <Label x={b.x + 38 + i * 56} y={b.y + 86} size={8} anchor="middle" fill="#0f1a15" mono>{rv.status.slice(0, 10)}</Label>
+            <Label x={b.x + 38 + i * 56} y={b.y + 68} size={15} weight={700} anchor="middle" fill="var(--w-on-block)">{rv.revision}</Label>
+            <Label x={b.x + 38 + i * 56} y={b.y + 86} size={8} anchor="middle" fill="var(--w-on-block)" mono>{rv.status.slice(0, 10)}</Label>
           </g>
         })}
         <Label x={b.x + 14} y={b.y + 122} size={10} mono fill="var(--map-muted)">{top.chart} · {top.description.slice(0, 32)}</Label>

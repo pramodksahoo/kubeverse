@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { apply, startFrame, type Frame, type Op } from '../../src/sim/kernel'
 import { chart } from '../../src/content/fixtures'
 import { missions } from '../../src/content/catalog'
+import { missionSummaries } from '../../src/content/summaries'
 
 type Script = (string | number | Op)[]
 
@@ -87,4 +88,10 @@ describe('mission walkthroughs', () => {
       expect(missing).toEqual([])
     })
   }
+})
+
+describe('campaign mission summaries', () => {
+  it('match the validated catalog', () => {
+    expect(missionSummaries).toEqual(missions.map(({ id, world, title, summary, difficulty, durationMinutes, concepts, steps }) => ({ id, world, title, summary, difficulty, durationMinutes, concepts, objectives: steps.length })))
+  })
 })

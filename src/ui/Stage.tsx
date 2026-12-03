@@ -1,7 +1,9 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Box, ChevronLeft, Crosshair, Eye, FastForward, FileCode, GitCompareArrows, Keyboard, Layers3, Pause, Play, Radio, Rewind, RotateCcw, ScanLine, SkipBack, SkipForward, SquareTerminal, TriangleAlert, Waypoints, X } from 'lucide-react'
-import { act, clearNotice, reset, seek, useConnection, useWorld } from '../session'
+import { act, clearNotice, getPrediction, reset, seek, useConnection, useWorld } from '../session'
+import { starsFor } from '../game/profile'
+import { finishMission } from '../game/award'
 import { missionById, missions, worlds, type Mission } from '../content/catalog'
 import City from '../render/City'
 import Railway from '../render/Railway'
@@ -29,7 +31,7 @@ const drawerTitle: Record<Exclude<Drawer, ''>, string> = { terminal: 'Terminal',
 
 export function StageRoute() {
   const { id = '' } = useParams()
-  if (!missions.some(m => m.id === id)) return <main className="page"><h1>Unknown mission</h1><p>No mission is called “{id}”.</p><Link to="/">Return to the atlas</Link></main>
+  if (!missions.some(m => m.id === id)) return <main className="page"><h1>Unknown mission</h1><p>No mission is called “{id}”.</p><Link to="/atlas">Return to the atlas</Link></main>
   return <Stage key={id} mission={missionById(id)} />
 }
 
@@ -105,6 +107,12 @@ function Stage({ mission }: { mission: Mission }) {
   const world = worlds.find(x => x.id === mission.world)!
   const done = frame.progress.filter(Boolean).length
   const activeFaults = mission.faults.filter(f => faultActive(w, f))
+  const complete = ready && live && mission.id !== 'sandbox' && done === mission.steps.length
+  useEffect(() => {
+    if (!complete) return
+    const stars = starsFor(mission.steps.flatMap((s, i) => s.prediction ? [{ answer: s.prediction.answer, choice: getPrediction(mission.id, i) }] : []))
+    finishMission(mission.id, stars)
+  }, [complete, mission])
   const status = !ready ? 'loading' : running ? 'reconciling' : !live ? 'rewound (viewing the past)' : busy ? 'paused, work pending' : 'converged'
 
   return <main className="stage" id="main">

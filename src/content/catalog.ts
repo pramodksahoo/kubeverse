@@ -13,11 +13,4 @@ export function missionById(id: string): Mission {
   return m
 }
 
-export const worlds = [
-  { id: 'kubernetes', name: 'Kubernetes City', tagline: 'Worker islands, a control plane district, container buildings and packet roads.', accent: 'city' },
-  { id: 'gitops', name: 'GitOps Railway', tagline: 'Git revisions leave the repository station; Argo CD compares, syncs in waves and patrols for drift.', accent: 'rail' },
-  { id: 'helm', name: 'Helm Factory', tagline: 'Values streams feed template machines that press manifests and stamp numbered releases.', accent: 'factory' },
-  { id: 'integrated', name: 'Junction', tagline: 'Where the factory, railway and city connect: charts in Git, rendered by Argo CD, run by Kubernetes.', accent: 'junction' },
-] as const
-
-export type WorldId = (typeof worlds)[number]['id']
+export { worlds, type WorldId } from './summaries'
