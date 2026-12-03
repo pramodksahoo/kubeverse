@@ -1,18 +1,10 @@
 import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { HashRouter, Link, NavLink, Route, Routes } from 'react-router-dom'
-import Atlas, { MissionIndex, WorldIndex } from './ui/Atlas'
-import { StageRoute } from './ui/Stage'
-import Exam from './ui/Exam'
-import Tokens from './ui/Tokens'
 import Logo from './brand/Logo'
-import { resetSession } from './session'
 import { setPrefs, usePrefs } from './ui/prefs'
 import { Icon, IconSprite, type IconName } from './game/Icon'
 import Campaign from './game/screens/Campaign'
-import Play from './game/screens/Play'
-import TraceLab from './game/screens/TraceLab'
-import Rush from './game/screens/Rush'
 import { profileStore, rankProgress, useProfile } from './game/profile'
 import { setSound, useSound } from './game/feedback'
 import { useShift } from './game/shiftStore'
@@ -24,7 +16,16 @@ import './styles/night.css'
 import './styles/classic.css'
 import { toggleTheme, useTheme } from './theme'
 
+const Play = lazy(() => import('./game/screens/Play'))
+const TraceLab = lazy(() => import('./game/screens/TraceLab'))
+const Rush = lazy(() => import('./game/screens/Rush'))
 const Architecture = lazy(() => import('./game/screens/Architecture'))
+const Atlas = lazy(() => import('./ui/Atlas'))
+const MissionIndex = lazy(() => import('./ui/Atlas').then(m => ({ default: m.MissionIndex })))
+const WorldIndex = lazy(() => import('./ui/Atlas').then(m => ({ default: m.WorldIndex })))
+const StageRoute = lazy(() => import('./ui/Stage').then(m => ({ default: m.StageRoute })))
+const Exam = lazy(() => import('./ui/Exam'))
+const Tokens = lazy(() => import('./ui/Tokens'))
 
 const NAV: [string, string, IconName][] = [['/', 'Campaign', 'compass'], ['/play', 'Play', 'term'], ['/trace', 'Trace Lab', 'route'], ['/architecture', 'Architecture', 'cluster'], ['/rush', 'Pager Rush', 'zap']]
 
@@ -58,7 +59,7 @@ function Settings() {
       <p>Mission journals, the night shift and your reduce-motion choice live in this tab's sessionStorage: refresh resumes, closing the tab ends them, and a duplicated tab copies them and then diverges.</p>
       <p>XP, stars and badges are kept in this browser's localStorage so a new tab still knows your rank. Nothing is sent to a server.</p>
       <div className="set-acts">
-        <button className="btn sm" onClick={() => { if (confirm('Erase mission journals and the night shift in this tab?')) { useShift.getState().reset(); resetSession() } }}>Reset tab session</button>
+        <button className="btn sm" onClick={() => { if (confirm('Erase mission journals and the night shift in this tab?')) { useShift.getState().reset(); void import('./session').then(m => m.resetSession()) } }}>Reset tab session</button>
         <button className="btn sm danger" onClick={() => { if (confirm('Erase XP, stars and badges in this browser?')) profileStore.reset() }}>Reset progress</button>
       </div>
     </section>}
@@ -102,13 +103,13 @@ const classic = (el: ReactNode) => <div className="classic">{el}</div>
 
 function App() {
   return <Shell>
-    <Routes>
+    <Suspense fallback={<Loading />}><Routes>
       <Route path="/" element={<Campaign />} />
       <Route path="/campaign" element={<Campaign />} />
       <Route path="/play" element={<Play />} />
       <Route path="/trace" element={<TraceLab />} />
       <Route path="/rush" element={<Rush />} />
-      <Route path="/architecture" element={<Suspense fallback={<Loading />}><Architecture /></Suspense>} />
+      <Route path="/architecture" element={<Architecture />} />
       <Route path="/atlas" element={classic(<Atlas />)} />
       <Route path="/missions" element={classic(<MissionIndex />)} />
       <Route path="/world/:world" element={classic(<WorldIndex />)} />
@@ -116,7 +117,7 @@ function App() {
       <Route path="/practice" element={classic(<Exam />)} />
       <Route path="/tokens" element={classic(<Tokens />)} />
       <Route path="*" element={<main className="wrap screen" id="main" tabIndex={-1}><h1>Unknown stop</h1><p><Link to="/">Back to the campaign map</Link></p></main>} />
-    </Routes>
+    </Routes></Suspense>
   </Shell>
 }
 

@@ -1,6 +1,6 @@
 import { useState, type CSSProperties } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { missions, type Mission } from '../../content/catalog'
+import { missionSummaries as missions, type MissionSummary as Mission } from '../../content/summaries'
 import { BADGES, DAILY, DAILY_XP, RANKS, rankOf, useProfile, type Profile } from '../profile'
 import { Icon, Stars } from '../Icon'
 import { sfx } from '../feedback'
@@ -65,7 +65,7 @@ export default function Campaign() {
           const line = missions.filter(x => x.world === l.world), st = stopStates(line, p)
           const n = line.filter(x => p.stars[x.id] !== undefined).length
           return <section key={l.id} className={'line ' + (l.id === 'k8s' ? '' : l.id)} aria-label={l.name}>
-            <div className="line-h"><h3>{l.name}</h3><span className="sub">{l.sub}</span><span className="cnt">{n} of {line.length}</span></div>
+            <div className="line-h"><h2>{l.name}</h2><span className="sub">{l.sub}</span><span className="cnt">{n} of {line.length}</span></div>
             <div className="stops">
               {line.map((x, i) => {
                 const s = st[i]
