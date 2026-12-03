@@ -6,8 +6,9 @@ import { Block, Hit, Label, Viewport, type Layout, type RendererProps } from './
 const W = 1000, H = 640
 const ROW = 150
 
-const syncColor = (s: string) => s === 'Synced' ? '#7fdcb0' : s === 'OutOfSync' ? '#e9a23b' : '#9aa59f'
-const healthColor = (h: string) => h === 'Healthy' ? '#7fdcb0' : h === 'Progressing' ? '#7fb0d8' : h === 'Degraded' || h === 'Missing' ? '#e0645a' : '#9aa59f'
+const syncColor = (s: string) => s === 'Synced' ? 'var(--w-pod-ok-top)' : s === 'OutOfSync' ? 'var(--w-pod-warn-top)' : 'var(--w-pod-pend-top)'
+const syncInk = (s: string) => s === 'Synced' ? 'var(--ok)' : s === 'OutOfSync' ? 'var(--warn)' : 'var(--faint)'
+const healthColor = (h: string) => h === 'Healthy' ? 'var(--ok)' : h === 'Progressing' ? 'var(--k8s)' : h === 'Degraded' || h === 'Missing' ? 'var(--bad)' : 'var(--faint)'
 
 export function railwayLayout(w: World): Layout {
   const l: Layout = new Map()
@@ -46,31 +47,31 @@ export default function Railway({ world: w, ...p }: RendererProps & { world: Wor
       const c = w.git.commits.find(k => k.id === id)!
       const pushed = isAncestor(w, id, w.git.remote)
       return <g key={id}>
-        <circle cx={x} cy={84} r={9} fill={pushed ? '#7fdcb0' : '#e6b84f'} stroke="var(--map-bg)" strokeWidth={3} />
+        <circle cx={x} cy={84} r={9} fill={pushed ? 'var(--ok)' : 'var(--warn)'} stroke="var(--map-bg)" strokeWidth={3} />
         <Label x={x} y={66} size={10} anchor="middle" mono fill="var(--map-muted)">{id}</Label>
         {p.xray && <Label x={x} y={110} size={9} anchor="middle" fill="var(--map-muted)">{c.message.slice(0, 18)}</Label>}
       </g>
     })}
     <Hit id="git/local" label={`Local repository: HEAD ${w.git.head ?? 'none'}, ${g.modified} modified, ${g.staged} staged, ${g.ahead} commits not pushed`} {...p}>
-      <Block r={local} depth={12} top="#f2d9a6" front="#8f7442" side="#735d35" />
-      <Label x={local.x + 14} y={local.y + 26} size={15} weight={700} fill="#2b2110">Workspace station</Label>
-      <Label x={local.x + 14} y={local.y + 50} size={11} mono fill="#3d3018">HEAD {w.git.head ?? '—'}</Label>
-      <Label x={local.x + 14} y={local.y + 70} size={11} mono fill="#3d3018">{g.modified} modified · {g.staged} staged</Label>
-      <Label x={local.x + 14} y={local.y + 90} size={11} mono fill={g.ahead ? '#8a3c10' : '#3d3018'}>{g.ahead ? g.ahead + ' commit(s) waiting to push' : 'in step with origin'}</Label>
+      <Block r={local} depth={12} top="var(--w-ws-top)" front="var(--w-ws-front)" side="var(--w-ws-side)" />
+      <Label x={local.x + 14} y={local.y + 26} size={15} weight={700} fill="var(--w-on-block)">Workspace station</Label>
+      <Label x={local.x + 14} y={local.y + 50} size={11} mono fill="var(--w-on-block-2)">HEAD {w.git.head ?? '—'}</Label>
+      <Label x={local.x + 14} y={local.y + 70} size={11} mono fill="var(--w-on-block-2)">{g.modified} modified · {g.staged} staged</Label>
+      <Label x={local.x + 14} y={local.y + 90} size={11} mono fill={g.ahead ? 'var(--w-on-block-warn)' : 'var(--w-on-block-2)'}>{g.ahead ? g.ahead + ' commit(s) waiting to push' : 'in step with origin'}</Label>
     </Hit>
     <Hit id="git/remote" label={`Git remote origin/main at ${w.git.remote ?? 'nothing'}${down ? ', unreachable' : ''}`} {...p}>
-      <Block r={remote} depth={12} top={down ? '#7b7f7c' : '#f2c58a'} front="#8f6a3a" side="#735530" dashed={down} />
-      <Label x={remote.x + 14} y={remote.y + 26} size={15} weight={700} fill="#2b2110">origin/main</Label>
-      <Label x={remote.x + 14} y={remote.y + 50} size={11} mono fill="#3d3018">{w.git.remote ?? 'no commits pushed'}</Label>
-      <Label x={remote.x + 14} y={remote.y + 70} size={11} fill="#3d3018">{remoteCommit ? remoteCommit.message.slice(0, 34) : ''}</Label>
-      {down && <Label x={remote.x + 14} y={remote.y + 94} size={11} weight={700} fill="#5a0f0a">UNREACHABLE (fault)</Label>}
+      <Block r={remote} depth={12} top={down ? 'var(--w-down-top)' : 'var(--w-git-top)'} front="var(--w-git-front)" side="var(--w-git-side)" dashed={down} />
+      <Label x={remote.x + 14} y={remote.y + 26} size={15} weight={700} fill="var(--w-on-block)">origin/main</Label>
+      <Label x={remote.x + 14} y={remote.y + 50} size={11} mono fill="var(--w-on-block-2)">{w.git.remote ?? 'no commits pushed'}</Label>
+      <Label x={remote.x + 14} y={remote.y + 70} size={11} fill="var(--w-on-block-2)">{remoteCommit ? remoteCommit.message.slice(0, 34) : ''}</Label>
+      {down && <Label x={remote.x + 14} y={remote.y + 94} size={11} weight={700} fill="var(--w-on-block-bad)">UNREACHABLE (fault)</Label>}
     </Hit>
     <g>
-      <path d={`M${remote.x + remote.w / 2} ${remote.y + remote.h} V 170 H 99 V 200`} fill="none" stroke={down ? '#e0645a' : 'var(--map-rail)'} strokeWidth={3} strokeDasharray={down ? '6 6' : undefined} />
-      <Block r={l.get('repo-server')!} depth={8} top={down ? '#6b706d' : '#b9c7d6'} front="#566577" side="#45515f" />
-      <Label x={36} y={226} size={13} weight={700} fill="#152030">repo-server</Label>
-      <Label x={36} y={246} size={10} fill="#152030">{down ? 'cannot fetch Git' : 'fetches + renders'}</Label>
-      <Label x={36} y={264} size={10} mono fill="#152030">{w.apps.length} app(s)</Label>
+      <path d={`M${remote.x + remote.w / 2} ${remote.y + remote.h} V 170 H 99 V 200`} fill="none" stroke={down ? 'var(--bad)' : 'var(--map-rail)'} strokeWidth={3} strokeDasharray={down ? '6 6' : undefined} />
+      <Block r={l.get('repo-server')!} depth={8} top={down ? 'var(--w-down-top)' : 'var(--w-mach-top)'} front="var(--w-mach-front)" side="var(--w-mach-side)" />
+      <Label x={36} y={226} size={13} weight={700} fill="var(--w-on-block)">repo-server</Label>
+      <Label x={36} y={246} size={10} fill="var(--w-on-block)">{down ? 'cannot fetch Git' : 'fetches + renders'}</Label>
+      <Label x={36} y={264} size={10} mono fill="var(--w-on-block)">{w.apps.length} app(s)</Label>
     </g>
     {w.apps.length === 0 && <Label x={210} y={240} size={13} fill="var(--map-muted)">No Argo CD Application in this mission. Git commands still work on the local repository.</Label>}
     {w.apps.slice(0, 3).map(a => {
@@ -81,24 +82,24 @@ export default function Railway({ world: w, ...p }: RendererProps & { world: Wor
         <path d={`M${r.x + r.w} ${r.y + r.h / 2} H 470`} stroke="var(--map-rail)" strokeWidth={3} />
         <Hit id={id} label={`Argo CD Application ${a.name}: ${c.sync}, ${c.health}${c.error ? ', ' + c.error : ''}`} {...p}>
           <Block r={r} depth={10} top="var(--map-card)" front="var(--map-cliff)" side="var(--map-cliff-side)" />
-          <rect x={r.x} y={r.y} width={6} height={r.h} fill={syncColor(c.sync)} />
+          <rect x={r.x} y={r.y} width={6} height={r.h} fill={syncInk(c.sync)} />
           <Label x={r.x + 16} y={r.y + 22} size={14} weight={700}>app/{a.name}</Label>
-          <Label x={r.x + 16} y={r.y + 42} size={11} mono fill={syncColor(c.sync)}>{c.sync}</Label>
+          <Label x={r.x + 16} y={r.y + 42} size={11} mono fill={syncInk(c.sync)}>{c.sync}</Label>
           <Label x={r.x + 110} y={r.y + 42} size={11} mono fill={healthColor(c.health)}>{c.health}</Label>
           <Label x={r.x + 16} y={r.y + 60} size={10} mono fill="var(--map-muted)">observed {a.observedRevision ?? '—'} · synced {a.syncedRevision ?? '—'}</Label>
           <Label x={r.x + 16} y={r.y + 78} size={10} mono fill="var(--map-muted)">{a.automated ? 'auto' : 'manual'}{a.selfHeal ? ' · self-heal' : ''}{a.prune ? ' · prune' : ''} · {a.source}:{a.path}</Label>
-          <Label x={r.x + 16} y={r.y + 98} size={10} fill={op?.phase === 'Failed' || c.error ? '#f0948c' : 'var(--map-muted)'}>{(c.error || op?.message || 'No sync operation yet').slice(0, 40)}</Label>
+          <Label x={r.x + 16} y={r.y + 98} size={10} fill={op?.phase === 'Failed' || c.error ? 'var(--bad)' : 'var(--map-muted)'}>{(c.error || op?.message || 'No sync operation yet').slice(0, 40)}</Label>
         </Hit>
         {c.resources.map(res => {
           const rid = (res.kind === 'Deployment' ? 'deploy/' : 'svc/') + res.namespace + '/' + res.name, rr = l.get(rid)!
           const running = op?.phase === 'Running' && op.waves[op.wave] === res.wave
           return <Hit key={rid} id={rid} label={`${res.kind} ${res.name}, wave ${res.wave}: ${res.status}, ${res.health}${res.prune ? ', requires pruning' : ''}${res.diff.length ? ', ' + res.diff.join('; ') : ''}`} {...p}>
-            <Block r={rr} depth={6} top={res.prune ? 'var(--map-lot)' : syncColor(res.status)} front="#33403a" side="#28322e" dashed={res.prune} />
-            <circle cx={rr.x + rr.w - 10} cy={rr.y + 14} r={5} fill={healthColor(res.health)} stroke="#0f1a15" />
-            <Label x={rr.x + 8} y={rr.y + 18} size={10} weight={700} fill="#0f1a15" mono>{res.kind === 'Deployment' ? 'deploy' : 'svc'}/{res.name}</Label>
-            {running && <g><rect x={rr.x - 4} y={rr.y - 4} width={rr.w + 8} height={rr.h + 8} rx={6} fill="none" stroke="#bef580" strokeWidth={2} />
-              {!p.reduced && <rect x={rr.x - 4} y={rr.y - 4} width={rr.w + 8} height={rr.h + 8} rx={6} fill="none" stroke="#bef580" strokeWidth={2}><animate attributeName="opacity" values="1;.2;1" dur="1.2s" repeatCount="indefinite" /></rect>}</g>}
-            {p.xray && res.diff[0] && <Label x={rr.x} y={rr.y + rr.h + 11} size={9} mono fill="#e9a23b">{res.diff[0].slice(0, 34)}</Label>}
+            <Block r={rr} depth={6} top={res.prune ? 'var(--map-lot)' : syncColor(res.status)} front="var(--w-res-front)" side="var(--w-res-side)" dashed={res.prune} />
+            <circle cx={rr.x + rr.w - 10} cy={rr.y + 14} r={5} fill={healthColor(res.health)} stroke="var(--w-on-block)" />
+            <Label x={rr.x + 8} y={rr.y + 18} size={10} weight={700} fill="var(--w-on-block)" mono>{res.kind === 'Deployment' ? 'deploy' : 'svc'}/{res.name}</Label>
+            {running && <g><rect x={rr.x - 4} y={rr.y - 4} width={rr.w + 8} height={rr.h + 8} rx={6} fill="none" stroke="var(--pk-ok)" strokeWidth={2} />
+              {!p.reduced && <rect x={rr.x - 4} y={rr.y - 4} width={rr.w + 8} height={rr.h + 8} rx={6} fill="none" stroke="var(--pk-ok)" strokeWidth={2}><animate attributeName="opacity" values="1;.2;1" dur="1.2s" repeatCount="indefinite" /></rect>}</g>}
+            {p.xray && res.diff[0] && <Label x={rr.x} y={rr.y + rr.h + 11} size={9} mono fill="var(--warn)">{res.diff[0].slice(0, 34)}</Label>}
           </Hit>
         })}
         {[...new Set(c.resources.map(x => x.wave))].sort((x, z) => x - z).map(wave => {
