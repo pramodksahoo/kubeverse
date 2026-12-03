@@ -63,9 +63,9 @@ export default function Atlas() {
 export function WorldIndex() {
   const { world = '' } = useParams()
   const info = worlds.find(w => w.id === world)
-  if (!info) return <main className="page"><h1>Unknown world</h1><Link to="/">Return to the atlas</Link></main>
+  if (!info) return <main className="page"><h1>Unknown world</h1><Link to="/atlas">Return to the atlas</Link></main>
   return <main className="page" id="main">
-    <Link className="back" to="/">← Atlas</Link>
+    <Link className="back" to="/atlas">← Atlas</Link>
     <div className={'world-hero ' + info.accent}><div><div className="crumb">WORLD</div><h1>{info.name}</h1><p>{info.tagline}</p></div><Preview world={info.id} /></div>
     <MissionCards list={missions.filter(m => m.world === world)} />
   </main>

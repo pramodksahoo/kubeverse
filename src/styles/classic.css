@@ -71,7 +71,7 @@
 .classic .concepts span{font-size:11px;border:1px solid var(--line);border-radius:12px;padding:1px 8px;color:var(--muted)}
 
 /* ---------- stage ---------- */
-.classic .stage{display:flex;flex-direction:column;height:calc(100vh - 61px);min-height:560px}
+.classic .stage{display:flex;flex-direction:column;height:calc(100vh - var(--top-h,61px));min-height:560px}
 .classic .stage-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px clamp(10px,2vw,24px);border-bottom:1px solid var(--line);background:var(--surface)}
 .classic .stage-bar h1{font-size:20px;letter-spacing:-.4px;margin:0}
 .classic .view-tabs,.classic .lenses{display:flex;gap:4px;flex-wrap:wrap}

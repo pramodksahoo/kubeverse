@@ -330,7 +330,7 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--gold);height:28px}
 .drill{max-width:780px;margin:0 auto}
 .drill-top{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:14px}
 .timer{flex:1 1 200px;height:10px;border-radius:10px;background:var(--edge2);overflow:hidden}
-.timer i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--ok),var(--warn),var(--bad));background-size:300% 100%;transform-origin:left;}
+.timer i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--ok),var(--warn),var(--bad));background-size:300% 100%;transform-origin:left;transition:transform 1s linear}
 .q{padding:22px;border-radius:22px}
 .q .pg{display:flex;gap:12px;align-items:flex-start}
 .q .pg svg{width:34px;height:34px;color:var(--bad);flex:none;margin-top:2px}
@@ -523,3 +523,54 @@ a:hover>.kv-animated .kv-packet,.kv-animated:hover .kv-packet{animation:kv-packe
 @keyframes kv-packet{0%{offset-distance:0%;opacity:1}85%{opacity:1}100%{offset-distance:100%;opacity:0}}
 @media (prefers-reduced-motion:reduce){.kv-logo *{animation:none!important}}
 .reduced .kv-logo *{animation:none!important}
+
+/* ---------- Shell & screens (React port) ---------- */
+.nav a{border:0;background:none;color:var(--muted);padding:7px 14px;border-radius:10px;font-weight:600;display:inline-flex;gap:8px;align-items:center;white-space:nowrap;text-decoration:none}
+.nav a:hover{color:var(--ink)}
+.nav a[aria-current="page"]{background:var(--panel2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--edge)}
+.logo{color:var(--ink);text-decoration:none}
+.logo svg{width:auto}
+.skip-link{position:absolute;left:-999px;top:8px;background:var(--gold);color:var(--on-gold);padding:8px 12px;border-radius:8px;z-index:100}
+.skip-link:focus{left:8px}
+main:focus{outline:none}
+.reduced *,.reduced *::before,.reduced *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+.reduced .train,.reduced .cf{display:none}
+ol.tl,ul.plain,ul.bgrid,ol.rl,.dq ul,.learned ul{list-style:none;margin:0;padding-left:0}
+.learned ul{display:grid;gap:4px}.learned li{list-style:disc}
+ul.plain{display:grid;gap:4px}
+.h3{font:650 14px var(--f-display);letter-spacing:-.01em}
+.trace-h h2{font:650 14px var(--f-display);letter-spacing:-.01em}
+.faint{color:var(--faint)}.ok-ink{color:var(--ok)}.k8s-ink{color:var(--k8s)}.gold-ink{color:var(--gold-ink)}
+.btn.block{width:100%}
+.btn.danger{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 50%,transparent)}
+.pass .dnat{margin-top:8px;font:650 12px var(--f-mono);color:var(--gold-ink)}
+.camp-more{display:flex;gap:8px 16px;flex-wrap:wrap;align-items:center;margin-top:6px;color:var(--muted);font-size:14px}
+.camp-more a{color:var(--k8s);font-weight:600}
+.brief-alt{display:block;margin-top:10px;text-align:center;color:var(--muted);font-size:13.5px}
+.brief-alt a{color:var(--k8s)}
+.brief-lock{display:flex;gap:8px;align-items:flex-start;margin:0 0 12px;padding:10px 12px;border-radius:12px;background:var(--bg2);color:var(--muted);font-size:13.5px}
+.screen-h{margin-bottom:18px}
+.screen-h h1{font:700 clamp(26px,3.6vw,40px)/1.05 var(--f-display);letter-spacing:-.03em}
+.screen-h p{color:var(--muted);margin-top:8px;max-width:62ch}
+.note-warn{margin:0 0 12px;padding:10px 14px;border-radius:12px;background:var(--bad-t);color:var(--ink);border-left:4px solid var(--bad);font-size:14px}
+.lab-empty{padding:6px 10px 10px;font-size:13.5px}
+.lab-empty a{color:var(--k8s)}
+.card-h+.wf{margin-top:0}
+.lab2 .pass{margin-top:16px}
+.lab2 .card-h{margin-top:16px}
+.rush-intro{text-align:center;padding:32px 24px}
+.rush-intro>p{color:var(--muted);margin:10px auto 22px;max-width:46ch}
+.bell-big{display:grid;place-items:center;color:var(--bad)}
+.bell-big .ic{width:44px;height:44px}
+.rush-next{margin-top:12px;text-align:right}
+.q .qq{margin-bottom:12px;font-weight:600}
+.tool-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.settings{position:relative}
+.settings-panel{position:absolute;right:0;top:calc(100% + 8px);z-index:70;width:min(340px,calc(100vw - 32px));padding:16px;display:grid;gap:10px;box-shadow:var(--shadow);font-size:13.5px}
+.settings-panel p{color:var(--muted)}
+.set-row{display:flex;gap:10px;align-items:center;font-weight:600}
+.set-row input{width:18px;height:18px;accent-color:var(--gold)}
+.set-acts{display:flex;gap:8px;flex-wrap:wrap}
+@media (max-width:720px){.nav a{padding:7px 10px}.nav a span.t{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
+.camp>*,.lab>*,.play-main>*{min-width:0}
+@media (max-width:720px){.me{gap:8px 10px}.me .xpnum{display:none}}
