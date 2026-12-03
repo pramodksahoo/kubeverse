@@ -1,0 +1,2071 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>KubeVerse Night Shift</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500..800&family=Figtree:wght@400..700&family=JetBrains+Mono:wght@400..600&display=swap">
+<style>
+/* Concept: the curriculum is a metro map, the cluster is a night city, every request is a train you can follow.
+   One committed night look: ink-violet ground, one line colour per world, signal-yellow for rewards and the main action.
+   Type: Unbounded for numbers and titles (arcade signage), Figtree for text, JetBrains Mono for commands. */
+:root{
+  --f-display:"Unbounded","Figtree",system-ui,sans-serif;
+  --f-ui:"Figtree",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --bg:#0A1220;--bg2:#0E182B;--panel:#132039;--panel2:#1A2B49;--edge:#2D4266;--edge2:#1F3050;
+  --ink:#EAF1FB;--muted:#A8B8D2;--faint:#8296B8;
+  --k8s:#58A6FF;--argo:#FF9F57;--helm:#A98BFF;--junc:#F472B6;
+  --gold:#F5C451;--gold-ink:#F5C451;--ok:#34D399;--bad:#FB7185;--warn:#FBBF24;
+  --go:#6BB0FF;--go-h:#8CC3FF;--go-d:#2F6DB8;--on-go:#06142B;--on-ok:#04210F;--on-bad:#2B0610;
+  --focus:#8CC8FF;--shadow:0 20px 50px rgba(2,6,18,.55);
+  --tile-top:#1C2F52;--tile-side:#0F1D38;--tile-dead:#121B2C;--tile-dead-side:#0B1322;
+  --board-bg:radial-gradient(700px 380px at 50% 40%,#17294A,#0C1528);
+  --pk-req:#5BB0FF;--pk-ok:#4ADE80;--pk-bad:#FF6B86;--pk-ctl:#B197FC;
+  --pod1:#6EE7B7;--pod2:#2FB887;--pod3:#1F8A66;--unk1:#8FA3C7;--unk2:#667DA6;--unk3:#51658C;--bad1:#FF9DB0;--bad2:#E5546F;--bad3:#B33A52;
+  --c-req:#5BA8FF;--c-write:#FBBF24;--c-watch:#2DD4BF;--c-resp:#4ADE80;--c-data:#C084FC;--c-health:#94A3B8;
+  color-scheme:dark;
+  --k8s-t:color-mix(in srgb,var(--k8s) 15%,transparent);--argo-t:color-mix(in srgb,var(--argo) 15%,transparent);--helm-t:color-mix(in srgb,var(--helm) 16%,transparent);--junc-t:color-mix(in srgb,var(--junc) 15%,transparent);
+  --gold-t:color-mix(in srgb,var(--gold) 16%,transparent);--ok-t:color-mix(in srgb,var(--ok) 14%,transparent);--bad-t:color-mix(in srgb,var(--bad) 14%,transparent);--warn-t:color-mix(in srgb,var(--warn) 15%,transparent);
+}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){
+  --bg:#F2F6FC;--bg2:#E8EEF8;--panel:#FFFFFF;--panel2:#F3F6FC;--edge:#B9C8E0;--edge2:#D9E2F0;
+  --ink:#0E1A33;--muted:#475875;--faint:#5C6F90;
+  --k8s:#1D63D6;--argo:#C2540A;--helm:#6A40D6;--junc:#C21F70;
+  --gold:#E8A317;--gold-ink:#8F5A00;--ok:#0B8A5C;--bad:#CF2A4A;--warn:#8F5A00;
+  --go:#1F5FD6;--go-h:#2F70E8;--go-d:#143F94;--on-go:#FFFFFF;--on-ok:#FFFFFF;--on-bad:#FFFFFF;
+  --focus:#1F5FD6;--shadow:0 16px 40px rgba(30,50,100,.16);
+  --tile-top:#E3ECFB;--tile-side:#C3D3EE;--tile-dead:#D6DCE8;--tile-dead-side:#BCC5D6;
+  --board-bg:radial-gradient(700px 380px at 50% 40%,#FFFFFF,#E6EEF9);
+  --pk-req:#1D63D6;--pk-ok:#0B8A5C;--pk-bad:#D12C4C;--pk-ctl:#6A40D6;
+  --pod1:#3BD19A;--pod2:#22A877;--pod3:#178058;--unk1:#A4B2CB;--unk2:#8496B5;--unk3:#6B7C9C;--bad1:#F5758B;--bad2:#DA4560;--bad3:#B0304A;
+  --c-req:#1D63D6;--c-write:#B45309;--c-watch:#0F8A8A;--c-resp:#0B8A5C;--c-data:#8E3FD1;--c-health:#5B6B85;
+  color-scheme:light;
+}}
+:root[data-theme="light"]{
+  --bg:#F2F6FC;--bg2:#E8EEF8;--panel:#FFFFFF;--panel2:#F3F6FC;--edge:#B9C8E0;--edge2:#D9E2F0;
+  --ink:#0E1A33;--muted:#475875;--faint:#5C6F90;
+  --k8s:#1D63D6;--argo:#C2540A;--helm:#6A40D6;--junc:#C21F70;
+  --gold:#E8A317;--gold-ink:#8F5A00;--ok:#0B8A5C;--bad:#CF2A4A;--warn:#8F5A00;
+  --go:#1F5FD6;--go-h:#2F70E8;--go-d:#143F94;--on-go:#FFFFFF;--on-ok:#FFFFFF;--on-bad:#FFFFFF;
+  --focus:#1F5FD6;--shadow:0 16px 40px rgba(30,50,100,.16);
+  --tile-top:#E3ECFB;--tile-side:#C3D3EE;--tile-dead:#D6DCE8;--tile-dead-side:#BCC5D6;
+  --board-bg:radial-gradient(700px 380px at 50% 40%,#FFFFFF,#E6EEF9);
+  --pk-req:#1D63D6;--pk-ok:#0B8A5C;--pk-bad:#D12C4C;--pk-ctl:#6A40D6;
+  --pod1:#3BD19A;--pod2:#22A877;--pod3:#178058;--unk1:#A4B2CB;--unk2:#8496B5;--unk3:#6B7C9C;--bad1:#F5758B;--bad2:#DA4560;--bad3:#B0304A;
+  --c-req:#1D63D6;--c-write:#B45309;--c-watch:#0F8A8A;--c-resp:#0B8A5C;--c-data:#8E3FD1;--c-health:#5B6B85;
+  color-scheme:light;
+}
+html.theming *,html.theming *::before,html.theming *::after{transition:background-color .4s,color .4s,border-color .4s,fill .4s,stroke .4s,box-shadow .4s!important}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--f-ui);-webkit-font-smoothing:antialiased;
+  background-image:radial-gradient(900px 500px at 85% -10%,color-mix(in srgb,var(--helm) 13%,transparent),transparent 60%),radial-gradient(800px 500px at -5% 20%,color-mix(in srgb,var(--k8s) 9%,transparent),transparent 60%)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:60;background:var(--bg)}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+h1,h2,h3,h4,p{margin:0}
+svg{display:block}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:6px}
+.wrap{max-width:1380px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.ic{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.mono{font-family:var(--f-mono)}
+
+/* top bar */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:50;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--edge2)}
+.top-in{display:flex;align-items:center;gap:10px 18px;flex-wrap:wrap;padding-block:10px}
+.logo{display:flex;align-items:center;gap:10px;font:700 17px var(--f-display);letter-spacing:-.02em;margin-right:auto;border:0;background:none;padding:0}
+.logo svg{width:30px;height:30px}
+.nav{display:flex;gap:4px;padding:4px;background:var(--panel);border:1px solid var(--edge2);border-radius:14px;max-width:100%;overflow-x:auto}
+.nav button{border:0;background:none;color:var(--muted);padding:7px 14px;border-radius:10px;font-weight:600;display:inline-flex;gap:8px;align-items:center;white-space:nowrap}
+.nav button:hover{color:var(--ink)}
+.nav button[aria-current="page"]{background:var(--panel2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--edge)}
+.me{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.rank{display:flex;align-items:center;gap:10px}
+.rank-badge{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:var(--gold-t);color:var(--gold-ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gold) 40%,transparent)}
+.rank b{display:block;font:600 13px var(--f-display);letter-spacing:-.01em;line-height:1.1}
+.xpbar{width:130px;height:7px;border-radius:9px;background:var(--edge2);overflow:hidden;margin-top:5px}
+.xpbar i{display:block;height:100%;width:var(--w,0%);background:linear-gradient(90deg,var(--gold),var(--argo));border-radius:9px;transition:width .7s cubic-bezier(.2,.8,.2,1)}
+.xpnum{font:500 11.5px var(--f-mono);color:var(--faint)}
+.streak{display:inline-flex;align-items:center;gap:6px;font:600 14px var(--f-display);color:var(--argo)}
+.streak svg{width:20px;height:20px;fill:var(--argo);stroke:none}
+.iconbtn{width:38px;height:38px;border-radius:11px;border:1px solid var(--edge2);background:var(--panel);display:inline-grid;place-items:center;color:var(--muted)}
+.iconbtn:hover{color:var(--ink);background:var(--panel2)}
+.iconbtn[aria-pressed="true"]{color:var(--gold-ink);border-color:color-mix(in srgb,var(--gold) 50%,transparent)}
+
+/* shared components */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:40px;padding:0 16px;border-radius:12px;border:1px solid var(--edge);background:var(--panel);color:var(--ink);font-weight:600;white-space:nowrap;transition:transform .12s,background .15s}
+.btn:hover{background:var(--panel2)}
+.btn:active{transform:translateY(1px)}
+.btn.go{background:var(--go);border-color:var(--go);color:var(--on-go);font-weight:700;box-shadow:0 4px 0 var(--go-d)}
+.btn.go:hover{background:var(--go-h)}
+.btn.go:active{transform:translateY(3px);box-shadow:0 1px 0 var(--go-d)}
+.btn.lg{min-height:52px;padding:0 24px;font-size:16px;border-radius:14px}
+.btn.sm{min-height:32px;padding:0 11px;font-size:13px;border-radius:9px}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--muted)}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.seg{display:inline-flex;padding:3px;gap:2px;background:var(--bg2);border:1px solid var(--edge2);border-radius:11px}
+.seg button{border:0;background:none;color:var(--muted);padding:4px 11px;border-radius:8px;font:600 13px var(--f-ui);display:inline-flex;gap:6px;align-items:center;white-space:nowrap}
+.seg button[aria-pressed="true"]{background:var(--k8s-t);color:var(--k8s);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--k8s) 45%,transparent)}
+.chip{display:inline-flex;align-items:center;gap:7px;padding:3px 11px;border:1px solid var(--edge2);border-radius:99px;color:var(--muted);font-size:13px;background:var(--bg2);white-space:nowrap}
+.tag{display:inline-flex;align-items:center;gap:6px;font:600 12px var(--f-ui);padding:2px 9px;border-radius:99px;white-space:nowrap}
+.tag.k8s{color:var(--k8s);background:var(--k8s-t)}.tag.argo{color:var(--argo);background:var(--argo-t)}.tag.helm{color:var(--helm);background:var(--helm-t)}.tag.junc{color:var(--junc);background:var(--junc-t)}
+.tag.ok{color:var(--ok);background:var(--ok-t)}.tag.bad{color:var(--bad);background:var(--bad-t)}.tag.gold{color:var(--gold-ink);background:var(--gold-t)}
+kbd{font:11.5px var(--f-mono);border:1px solid var(--edge);border-bottom-width:2px;border-radius:5px;padding:0 5px;color:var(--faint);background:var(--bg2)}
+.panel{background:var(--panel);border:1px solid var(--edge2);border-radius:18px}
+.hearts{display:inline-flex;gap:5px}
+.hearts svg{width:24px;height:24px;fill:var(--bad);stroke:none;transition:transform .2s}
+.hearts svg.lost{fill:transparent;stroke:var(--edge);stroke-width:2}
+.hearts svg.hit{animation:hit .6s}
+@keyframes hit{0%{transform:scale(1)}30%{transform:scale(1.5) rotate(-12deg)}60%{transform:scale(.8) rotate(8deg)}100%{transform:scale(1)}}
+.screen{padding-block:22px 64px}
+</style>
+<style>
+/* ---------- Campaign: the metro map ---------- */
+.hd{display:flex;align-items:flex-end;justify-content:space-between;gap:16px 24px;flex-wrap:wrap;margin-bottom:18px}
+.hd h1{font:700 clamp(26px,3.6vw,40px)/1.05 var(--f-display);letter-spacing:-.03em;text-wrap:balance}
+.hd p{color:var(--muted);margin-top:8px;max-width:58ch}
+.camp{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:20px;align-items:start}
+.resume{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:14px 18px;margin-bottom:14px;border-radius:18px;background:linear-gradient(100deg,color-mix(in srgb,var(--k8s) 16%,transparent),color-mix(in srgb,var(--helm) 12%,transparent));border:1px solid color-mix(in srgb,var(--k8s) 35%,transparent)}
+.resume b{font:600 16px var(--f-display);letter-spacing:-.01em;display:block}
+.resume span{color:var(--muted);font-size:14px}
+.resume .btn{margin-left:auto}
+.line{--lc:var(--k8s);padding:16px 8px 8px 18px;margin-bottom:14px;border-radius:20px;background:var(--panel);border:1px solid var(--edge2)}
+.line.argo{--lc:var(--argo)}.line.helm{--lc:var(--helm)}.line.junc{--lc:var(--junc)}
+.line-h{display:flex;align-items:center;gap:12px;margin-bottom:10px;padding-right:10px;flex-wrap:wrap}
+.line-h h3{font:650 16px var(--f-display);letter-spacing:-.01em}
+.line-h .sub{color:var(--muted);font-size:13.5px}
+.line-h .cnt{margin-left:auto;font:500 12.5px var(--f-mono);color:var(--faint)}
+.stops{position:relative;display:flex;overflow-x:auto;padding:6px 0 10px;scroll-snap-type:x proximity}
+.stop{position:relative;flex:1 0 132px;display:flex;flex-direction:column;align-items:center;gap:8px;border:0;background:none;color:var(--ink);text-align:center;padding:0 6px;scroll-snap-align:start;min-width:0}
+.stop::before,.stop::after{content:"";position:absolute;top:19px;height:8px;width:50%;background:var(--edge2)}
+.stop::before{left:0}.stop::after{right:0}
+.stop:first-child::before,.stop:last-child::after{display:none}
+.stop.done::before,.stop.cur::before,.stop.done::after{background:var(--lc)}
+.stop .dot{position:relative;z-index:1;width:46px;height:46px;border-radius:50%;background:var(--bg);border:5px solid var(--lc);display:grid;place-items:center;transition:transform .15s}
+.stop:hover .dot{transform:scale(1.1)}
+.stop.done .dot{background:var(--lc);color:var(--on-gold)}
+.stop.cur .dot{animation:ping 2.2s infinite}
+.stop.lock .dot{border-style:dashed;border-color:var(--edge);color:var(--faint)}
+.stop.sel .dot{box-shadow:0 0 0 4px var(--bg),0 0 0 7px var(--gold)}
+.stop .nm{font:600 14px/1.25 var(--f-ui);text-wrap:balance}
+.stop .mt{font:500 12px var(--f-mono);color:var(--faint)}
+.stop.lock .nm{color:var(--muted)}
+.stars{display:inline-flex;gap:2px}
+.stars svg{width:14px;height:14px;color:var(--edge);stroke:none}
+.stars svg.on{color:var(--gold)}
+.train{position:absolute;top:19px;left:0;width:20px;height:8px;margin-top:6px;border-radius:5px;background:#fff;box-shadow:0 0 14px 3px var(--lc);z-index:2;pointer-events:none;animation:train 5.5s ease-in-out infinite}
+@keyframes train{0%{transform:translateX(24px);opacity:0}8%{opacity:1}70%{opacity:1}100%{transform:translateX(var(--run,300px));opacity:0}}
+@keyframes ping{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--lc) 70%,transparent)}70%,100%{box-shadow:0 0 0 14px transparent}}
+.side{display:grid;gap:14px;position:sticky;top:78px}
+.brief{padding:20px}
+.brief h2{font:700 22px/1.15 var(--f-display);letter-spacing:-.025em;margin:10px 0 8px}
+.brief p{color:var(--muted)}
+.facts{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.rules{display:grid;gap:8px;margin:14px 0 18px;padding:12px 14px;background:var(--bg2);border-radius:14px;font-size:14px}
+.rules div{display:flex;gap:10px;align-items:flex-start}
+.rules svg{margin-top:2px;color:var(--gold-ink)}
+.card-h{font:650 14px var(--f-display);letter-spacing:-.01em;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
+.daily,.badges,.ladder{padding:16px 18px}
+.dq{display:grid;gap:10px}
+.dq li{list-style:none;display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;font-size:14px}
+.dq ul{margin:0;padding:0;display:grid;gap:10px}
+.dq .bar{height:6px;border-radius:6px;background:var(--edge2);overflow:hidden;grid-column:2/4}
+.dq .bar i{display:block;height:100%;background:var(--ok);width:var(--w,0%)}
+.bgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.bd{display:grid;justify-items:center;gap:4px;text-align:center;font-size:12px;color:var(--faint);padding:8px 2px;border-radius:12px;background:var(--bg2)}
+.bd .em{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:var(--edge2);color:var(--faint)}
+.bd.on{color:var(--ink)}
+.bd.on .em{background:var(--gold-t);color:var(--gold-ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gold) 45%,transparent)}
+.bd.fresh .em{animation:pop .6s cubic-bezier(.2,1.6,.3,1)}
+.rl{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--muted);flex-wrap:wrap}
+.rl .r{padding:3px 10px;border-radius:99px;background:var(--bg2);border:1px solid var(--edge2)}
+.rl .r.on{background:var(--gold-t);border-color:color-mix(in srgb,var(--gold) 50%,transparent);color:var(--gold-ink);font-weight:700}
+
+/* ---------- Play ---------- */
+.obj{display:flex;align-items:center;gap:14px 18px;flex-wrap:wrap;padding:12px 16px;border-radius:18px;background:var(--panel);border:1px solid var(--edge2)}
+.skip{width:46px;height:46px;border-radius:50%;background:linear-gradient(145deg,var(--gold),var(--argo));color:#1A1230;display:grid;place-items:center;flex:none;box-shadow:0 3px 0 color-mix(in srgb,var(--argo) 55%,#000)}
+.skip svg{width:26px;height:26px}
+.skip.talk{animation:bob .5s}
+@keyframes bob{40%{transform:translateY(-5px) rotate(-6deg)}}
+.say{flex:1 1 320px;min-width:0}
+.say .k{font:600 12.5px var(--f-mono);color:var(--faint);display:flex;gap:10px;align-items:center;margin-bottom:2px}
+.say .t{font:600 16.5px/1.3 var(--f-ui);text-wrap:pretty}
+.say .t code{font:500 14px var(--f-mono);color:var(--k8s);background:var(--k8s-t);padding:1px 6px;border-radius:6px}
+.pips{display:inline-flex;gap:5px}
+.pips i{width:22px;height:7px;border-radius:5px;background:var(--edge2);transition:background .3s}
+.pips i.on{background:var(--ok)}
+.pips i.cur{background:var(--gold)}
+.hud{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.hud .lab{font:600 12px var(--f-mono);color:var(--faint);display:block;margin-bottom:3px}
+.slo{width:110px}
+.slo .bar{height:9px;border-radius:9px;background:var(--edge2);overflow:hidden}
+.slo .bar i{display:block;height:100%;width:var(--w,100%);background:var(--ok);transition:width .5s,background .3s}
+.slo.low .bar i{background:var(--bad)}
+.slo b{font:600 13px var(--f-mono)}
+.combo{font:700 15px var(--f-display);color:var(--gold-ink);min-width:44px}
+.play-main{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:14px;margin-top:14px;align-items:start}
+.board-card{position:relative;border-radius:22px;overflow:hidden;background:var(--board-bg);border:1px solid var(--edge2)}
+.board-tools{position:relative;z-index:4;display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center;padding:10px 12px 0}
+.nexthop{animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--gold) 25%,transparent)}}
+#board{width:100%;height:auto;display:block;touch-action:manipulation}
+.pager{position:absolute;z-index:5;top:62px;left:50%;transform:translateX(-50%);width:min(470px,calc(100% - 24px));display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:16px;background:color-mix(in srgb,var(--bad) 16%,var(--panel));border:2px solid var(--bad);box-shadow:0 0 0 6px color-mix(in srgb,var(--bad) 18%,transparent),var(--shadow);animation:slidein .45s cubic-bezier(.2,1.3,.3,1)}
+.pager svg{width:30px;height:30px;color:var(--bad);animation:ring .5s 4}
+.pager b{display:block;font:650 14px var(--f-display)}
+.pager span{font-size:13.5px;color:var(--ink)}
+@keyframes ring{25%{transform:rotate(-16deg)}75%{transform:rotate(16deg)}}
+@keyframes slidein{from{translate:0 -30px;opacity:0}}
+.flash{position:absolute;inset:0;z-index:3;pointer-events:none;box-shadow:inset 0 0 90px 10px color-mix(in srgb,var(--bad) 50%,transparent);opacity:0}
+.flash.on{animation:flash 1.2s}
+@keyframes flash{0%,100%{opacity:0}20%{opacity:1}}
+.call{position:absolute;z-index:5;left:12px;top:62px;width:min(440px,calc(100% - 24px));padding:12px 14px;border-radius:16px;background:var(--panel);border:2px solid var(--gold);box-shadow:0 0 0 6px color-mix(in srgb,var(--gold) 16%,transparent),var(--shadow);animation:slideup .35s cubic-bezier(.2,1.3,.3,1)}
+.call b{font:650 14px var(--f-display);display:block;margin-bottom:2px}
+.call p{font-size:13.5px;color:var(--muted);margin-bottom:10px}
+.call .opts{display:flex;gap:8px;flex-wrap:wrap}
+.call .opts button{border:1px solid var(--edge);background:var(--panel2);border-radius:11px;padding:7px 14px;font:600 14px var(--f-mono)}
+.call .opts button:hover{border-color:var(--gold);color:var(--gold-ink)}
+@keyframes slideup{from{translate:0 24px;opacity:0}}
+@media (max-width:640px){.call{left:50%!important;top:auto!important;bottom:12px!important;transform:translateX(-50%)!important;width:calc(100% - 24px)!important}}
+.rev{position:absolute;z-index:5;left:50%;bottom:12px;transform:translateX(-50%);padding:8px 16px;border-radius:99px;font:700 14px var(--f-display);animation:slideup .3s}
+.rev.good{background:var(--ok);color:var(--on-ok)}.rev.bad{background:var(--bad);color:var(--on-bad)}
+.side-play{display:grid;gap:12px}
+.term{display:flex;flex-direction:column;overflow:hidden}
+.term-h{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--edge2);font:600 13px var(--f-mono);color:var(--muted)}
+#log{height:290px;overflow:auto;padding:12px 14px;font:13px/1.55 var(--f-mono);white-space:pre-wrap;word-break:break-word;background:var(--bg2)}
+#log .c{color:var(--k8s)}#log .o{color:var(--ink)}#log .m{color:var(--faint)}#log .e{color:var(--bad)}#log .g{color:var(--ok)}#log .w{color:var(--warn)}
+.cli{display:flex;gap:8px;align-items:center;padding:8px 10px;border-top:1px solid var(--edge2);background:var(--panel)}
+.cli span{font:600 14px var(--f-mono);color:var(--k8s)}
+.cli input{flex:1;min-width:0;background:none;border:0;outline:0;font:14px var(--f-mono);color:var(--ink);padding:6px 2px}
+.cli:focus-within{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--focus) 50%,transparent)}
+.deck-h{display:flex;justify-content:space-between;align-items:center;margin:2px 2px 8px;font:650 14px var(--f-display)}
+.deck-h span{font:500 12.5px var(--f-ui);color:var(--faint)}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cc{position:relative;display:flex;flex-direction:column;gap:3px;text-align:left;padding:9px 11px 10px;border-radius:13px;border:1px solid var(--edge);background:linear-gradient(160deg,var(--panel2),var(--panel));min-width:0;transition:transform .12s,border-color .15s;box-shadow:0 3px 0 var(--edge2)}
+.cc:hover{transform:translateY(-2px);border-color:var(--k8s)}
+.cc:active{transform:translateY(2px);box-shadow:0 0 0 var(--edge2)}
+.cc code{font:500 12.5px/1.3 var(--f-mono);color:var(--ink);overflow-wrap:anywhere}
+.cc small{font-size:12px;color:var(--faint)}
+.cc .k{font:600 11.5px var(--f-ui);display:flex;align-items:center;gap:5px}
+.cc.rd .k{color:var(--k8s)}.cc.wr .k{color:var(--warn)}
+.cc.glow{border-color:var(--gold);animation:glow 1.4s infinite}
+@keyframes glow{50%{box-shadow:0 3px 0 var(--edge2),0 0 0 5px color-mix(in srgb,var(--gold) 28%,transparent)}}
+
+/* ---------- Trace line (HTML metro) ---------- */
+.trace{padding:16px 18px;margin-top:14px}
+.trace-h{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin-bottom:6px}
+.trace-h h3{font:650 14px var(--f-display);letter-spacing:-.01em}
+.trace-h .req{font:500 12.5px var(--f-mono);color:var(--faint)}
+.trace-body{display:grid;grid-template-columns:minmax(0,1fr) 232px;gap:18px;align-items:start}
+.tl-wrap{container-type:inline-size;min-width:0}
+.tl{--lc:var(--k8s);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding-top:8px}
+.tl .st{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;padding:0 2px;border:0;background:none;color:var(--ink)}
+.tl .sg{position:absolute;top:21px;left:calc(50% + 22px);width:calc(100% - 44px);height:8px;border-radius:8px;background:var(--edge2);overflow:hidden}
+.tl .sg i{display:block;height:100%;width:var(--fill,0%);background:var(--lc);border-radius:8px}
+.tl .sg.bad i{background:var(--bad)}
+.tl .sg.dead{background:repeating-linear-gradient(90deg,var(--edge2) 0 6px,transparent 6px 12px)}
+.tl .nd{position:relative;z-index:1;width:44px;height:44px;border-radius:50%;background:var(--bg);border:4px solid var(--edge);display:grid;place-items:center;color:var(--faint);transition:background .2s,border-color .2s,transform .25s,color .2s}
+.tl .st.on .nd{background:var(--lc);border-color:var(--lc);color:var(--on-gold);animation:pop .4s cubic-bezier(.2,1.6,.3,1)}
+.tl .st.cur .nd{box-shadow:0 0 0 6px color-mix(in srgb,var(--lc) 30%,transparent)}
+.tl .st.fail .nd{background:var(--bad);border-color:var(--bad);color:var(--on-bad)}
+.tl .st.sel .nd{outline:3px solid var(--gold);outline-offset:3px}
+.tl button.st{cursor:pointer}
+.tl .nm{font:600 13.5px/1.2 var(--f-ui);margin-top:5px;overflow-wrap:anywhere}
+.tl .sb{font:500 12px/1.25 var(--f-mono);color:var(--faint);overflow-wrap:anywhere}
+.tl .ms{font:600 12px var(--f-mono);color:var(--muted);min-height:18px;opacity:0;transition:opacity .3s}
+.tl .st.on .ms{opacity:1}
+.tl .st.fail .ms{color:var(--bad);opacity:1}
+@keyframes pop{0%{transform:scale(.7)}100%{transform:scale(1)}}
+@container (max-width:560px){
+  .tl{grid-template-columns:1fr;gap:0;padding-top:0}
+  .tl .st{flex-direction:row;align-items:flex-start;text-align:left;gap:12px;padding:0 0 14px}
+  .tl .st>.tx{display:grid;gap:1px;padding-top:2px}
+  .tl .sg{top:44px;left:20px;width:8px;height:calc(100% - 44px)}
+  .tl .sg i{width:100%;height:var(--fill,0%)}
+  .tl .nm{margin-top:0}
+}
+.cap{margin-top:10px;font-size:14px;color:var(--muted);min-height:44px;padding:9px 12px;border-radius:12px;background:var(--bg2);border-left:4px solid var(--k8s)}
+.cap b{color:var(--ink)}
+.cap.bad{border-color:var(--bad)}
+.pass{position:relative;padding:12px 14px 12px 18px;border-radius:14px;background:var(--bg2);border:1px dashed var(--edge);font:12.5px/1.45 var(--f-mono)}
+.pass::before,.pass::after{content:"";position:absolute;left:-8px;width:14px;height:14px;border-radius:50%;background:var(--panel)}
+.pass::before{top:-8px}.pass::after{bottom:-8px}
+.pass h4{font:650 12.5px var(--f-display);letter-spacing:0;margin-bottom:8px;color:var(--gold-ink);display:flex;justify-content:space-between}
+.pass dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:3px 12px}
+.pass dt{color:var(--faint)}.pass dd{margin:0;color:var(--ink);overflow-wrap:anywhere}
+.pass dd.hot{color:var(--gold-ink);animation:stamp .5s}
+.pass dd.bad{color:var(--bad)}.pass dd.ok{color:var(--ok)}
+@keyframes stamp{0%{transform:scale(1.35);opacity:.2}100%{transform:none;opacity:1}}
+.hist{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.hist .lbl{font-size:12.5px;color:var(--faint);margin-right:2px}
+.hist button{width:26px;height:26px;border-radius:50%;border:2px solid var(--ok);background:var(--ok-t);font:600 11px var(--f-mono);color:var(--ok);display:grid;place-items:center}
+.hist button.bad{border-color:var(--bad);background:var(--bad-t);color:var(--bad)}
+.hist button.sel{outline:2px solid var(--gold);outline-offset:2px}
+</style>
+<style>
+.tl .tx{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}
+/* ---------- Board (SVG) ---------- */
+.b-rail{fill:none;stroke:var(--edge);stroke-width:10;stroke-linecap:round;stroke-linejoin:round}
+.b-rail.dim{opacity:.55}
+.b-glow{fill:none;stroke:var(--k8s);stroke-width:10;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+.b-ctl{fill:none;stroke:var(--helm);stroke-width:3;stroke-dasharray:3 9;stroke-linecap:round;opacity:.35}
+.b-tile-top{fill:var(--tile-top);stroke:var(--edge);stroke-width:2;transition:fill .6s}
+.b-tile-side{fill:var(--tile-side);transition:fill .6s}
+.node.dead .b-tile-top{fill:var(--tile-dead)}.node.dead .b-tile-side{fill:var(--tile-dead-side)}
+.b-slot{fill:none;stroke:var(--edge);stroke-width:2;stroke-dasharray:4 5}
+.b-t1{font:700 18px var(--f-ui);fill:var(--ink)}
+.b-t2{font:500 14px var(--f-ui);fill:var(--muted)}
+.b-m{font:500 14px var(--f-mono);fill:var(--ink)}
+.b-m2{font:500 13px var(--f-mono);fill:var(--muted)}
+.b-pill{fill:var(--bg);stroke:var(--edge);stroke-width:1.5}
+.node.dead .b-pill.st{stroke:var(--bad);fill:color-mix(in srgb,var(--bad) 14%,var(--bg))}
+.node.dead .b-stxt{fill:var(--bad)}
+.b-stxt{font:600 13.5px var(--f-ui);fill:var(--ok)}
+.hb{fill:none;stroke:var(--ok);stroke-width:2;transform-box:fill-box;transform-origin:center;animation:hb 2.6s infinite}
+.node.dead .hb{display:none}
+@keyframes hb{0%{transform:scale(.6);opacity:.9}100%{transform:scale(2.2);opacity:0}}
+.station-c{fill:var(--bg);stroke:var(--k8s);stroke-width:5}
+.station-c.hot{animation:flashst .5s}
+@keyframes flashst{50%{fill:var(--k8s)}}
+.pod{cursor:pointer;--p1:var(--pod1);--p2:var(--pod2);--p3:var(--pod3)}
+.pod.unk{--p1:var(--unk1);--p2:var(--unk2);--p3:var(--unk3)}
+.pod.bad{--p1:var(--bad1);--p2:var(--bad2);--p3:var(--bad3)}
+.pod .ct{fill:var(--p1)}.pod .cl{fill:var(--p2)}.pod .cr{fill:var(--p3)}
+.pod .cube{transition:opacity .3s}
+.pod.pend .cube{opacity:.3}
+.pod.pend .cube polygon{stroke:var(--ink);stroke-dasharray:3 3;stroke-width:1.5}
+.pod:hover .ct{filter:brightness(1.15)}
+.pod.new{animation:podpop .6s cubic-bezier(.2,1.6,.3,1);transform-box:fill-box;transform-origin:50% 80%}
+.pod.gone{animation:podout .45s forwards;transform-box:fill-box;transform-origin:50% 80%}
+.pod.bump .cube{animation:bump .4s;transform-box:fill-box;transform-origin:50% 100%}
+.pod.hot .cube{animation:bump .4s infinite}
+@keyframes podpop{0%{transform:scale(0) translateY(-30px);opacity:0}100%{transform:none;opacity:1}}
+@keyframes podout{to{transform:scale(.2) translateY(-40px);opacity:0}}
+@keyframes bump{40%{transform:scale(1.18,.86)}}
+.badge-c{fill:var(--bg);stroke:var(--ok);stroke-width:2.5}
+.pod.unk .badge-c{stroke:var(--warn)}.pod.bad .badge-c{stroke:var(--bad)}
+.badge-t{font:700 13px var(--f-ui);fill:var(--ok);text-anchor:middle}
+.pod.unk .badge-t{fill:var(--warn)}.pod.bad .badge-t{fill:var(--bad)}
+.pod.pend .badge-t{fill:var(--muted)}
+.pkt-glow{filter:drop-shadow(0 0 7px currentColor)}
+.ring-t{fill:none;stroke:var(--bad);stroke-width:3;transform-box:fill-box;transform-origin:center;animation:hb 1.1s infinite}
+.pop-x{font:800 26px var(--f-display);fill:var(--bad);text-anchor:middle;animation:podpop .4s}
+.cp-led{animation:led 1.6s infinite}
+.cp-led:nth-child(2){animation-delay:.5s}.cp-led:nth-child(3){animation-delay:1s}
+@keyframes led{50%{opacity:.25}}
+.pulse-pod .ct{animation:glowp .9s infinite}
+@keyframes glowp{50%{filter:brightness(1.5)}}
+.pick-mode .pod .cube{animation:bump 1s infinite}
+
+/* ---------- Trace Lab ---------- */
+.lab{display:grid;grid-template-columns:340px minmax(0,1fr);gap:16px;align-items:start}
+.blist{padding:10px;display:grid;gap:4px;max-height:640px;overflow:auto}
+.blist h3{font:650 14px var(--f-display);padding:6px 8px 4px;display:flex;justify-content:space-between;align-items:center}
+.row{display:grid;grid-template-columns:34px 1fr;gap:4px 12px;align-items:center;width:100%;text-align:left;padding:10px 12px;border-radius:13px;border:1px solid transparent;background:none}
+.row:hover{background:var(--panel2)}
+.row.sel{background:var(--panel2);border-color:var(--gold)}
+.row .id{grid-row:span 2;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:600 12px var(--f-mono);background:var(--ok-t);color:var(--ok);border:2px solid var(--ok)}
+.row.bad .id{background:var(--bad-t);color:var(--bad);border-color:var(--bad)}
+.row .ti{font:600 14px var(--f-mono);overflow-wrap:anywhere}
+.row .mini{display:flex;gap:2px;height:6px;border-radius:6px;overflow:hidden;background:var(--edge2)}
+.row .mini i{display:block;background:var(--k8s);min-width:3px}
+.row.bad .mini i:last-child{background:var(--bad)}
+.detail{padding:20px}
+.detail h2{font:700 20px var(--f-display);letter-spacing:-.02em;margin-bottom:4px}
+.detail .sub{color:var(--muted);margin-bottom:14px}
+.scrub{display:flex;gap:12px;align-items:center;margin:16px 0 4px}
+input[type=range]{flex:1;min-width:0;accent-color:var(--gold);height:28px}
+.scrub .btn{flex:none}
+.wf{display:grid;gap:7px;margin-top:16px}
+.wf-r{display:grid;grid-template-columns:120px 1fr 62px;gap:10px;align-items:center;font-size:13px}
+.wf-r .b{height:12px;border-radius:7px;background:var(--edge2);position:relative}
+.wf-r .b i{position:absolute;top:0;bottom:0;border-radius:7px;background:var(--k8s)}
+.wf-r.fail .b i{background:var(--bad)}
+.wf-r .n{font:500 12.5px var(--f-mono);color:var(--muted);text-align:right}
+.insp{margin-top:18px;padding:16px;border-radius:16px;background:var(--bg2);border:1px solid var(--edge2);display:grid;gap:10px}
+.insp h4{font:650 15px var(--f-display);letter-spacing:-.01em;display:flex;gap:10px;align-items:center}
+.insp p{color:var(--muted)}
+.insp .l{font:600 12.5px var(--f-ui);color:var(--faint);margin-bottom:3px}
+.insp code{display:block;font:500 13px var(--f-mono);color:var(--ink);background:var(--panel);padding:8px 11px;border-radius:9px;overflow-x:auto;white-space:pre}
+
+/* ---------- Drill ---------- */
+.drill{max-width:780px;margin:0 auto}
+.drill-top{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:14px}
+.timer{flex:1 1 200px;height:10px;border-radius:10px;background:var(--edge2);overflow:hidden}
+.timer i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--ok),var(--warn),var(--bad));background-size:300% 100%;transform-origin:left;}
+.q{padding:22px;border-radius:22px}
+.q .pg{display:flex;gap:12px;align-items:flex-start}
+.q .pg svg{width:34px;height:34px;color:var(--bad);flex:none;margin-top:2px}
+.q h2{font:650 clamp(18px,2.4vw,22px)/1.25 var(--f-display);letter-spacing:-.02em;text-wrap:balance}
+.q .ev{margin:14px 0 18px;padding:12px 14px;background:var(--bg2);border-radius:12px;font:13.5px/1.55 var(--f-mono);color:var(--muted);white-space:pre-wrap;border-left:4px solid var(--bad)}
+.opts-d{display:grid;gap:10px}
+.od{display:flex;gap:12px;align-items:center;padding:13px 16px;border-radius:14px;border:1px solid var(--edge);background:linear-gradient(160deg,var(--panel2),var(--panel));text-align:left;font:500 14px var(--f-mono);box-shadow:0 3px 0 var(--edge2);width:100%}
+.od:hover{border-color:var(--k8s)}
+.od kbd{flex:none}
+.od.ok{border-color:var(--ok);background:var(--ok-t)}
+.od.no{border-color:var(--bad);background:var(--bad-t);animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.why{margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--bg2);color:var(--muted);animation:slideup2 .3s}
+.why b{color:var(--ink)}
+@keyframes slideup2{from{transform:translateY(8px);opacity:0}}
+
+/* ---------- Overlays ---------- */
+.modal{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:16px;background:color-mix(in srgb,var(--bg) 78%,transparent);backdrop-filter:blur(4px);overflow:auto}
+.mcard{position:relative;width:min(580px,100%);padding:28px 26px 24px;border-radius:26px;background:var(--panel);border:1px solid var(--edge);box-shadow:var(--shadow);text-align:center;animation:podpop .5s cubic-bezier(.2,1.3,.3,1)}
+.mcard h2{font:700 clamp(24px,4vw,32px)/1.1 var(--f-display);letter-spacing:-.03em}
+.mcard .sub{color:var(--muted);margin:8px auto 0;max-width:44ch}
+.bigstars{display:flex;justify-content:center;gap:10px;margin:18px 0 6px}
+.bigstars svg{width:62px;height:62px;color:var(--edge2);stroke:none}
+.bigstars svg.on{color:var(--gold);animation:starin .6s cubic-bezier(.2,1.8,.3,1) both;animation-delay:var(--d,0s);filter:drop-shadow(0 0 14px color-mix(in srgb,var(--gold) 60%,transparent))}
+@keyframes starin{0%{transform:scale(0) rotate(-90deg)}100%{transform:none}}
+.crit{display:grid;gap:6px;margin:6px auto 18px;max-width:380px;text-align:left}
+.crit div{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--muted)}
+.crit .ok{color:var(--ink)}.crit svg{color:var(--ok)}.crit .x svg{color:var(--faint)}
+.xps{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.learned{text-align:left;margin:0 auto 18px;max-width:440px;padding:14px 16px;background:var(--bg2);border-radius:14px;font-size:14px}
+.learned b{font:650 13px var(--f-display);display:block;margin-bottom:6px}
+.learned li{margin-left:18px;color:var(--muted)}
+.macts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.cf{position:fixed;top:-12px;width:9px;height:14px;z-index:90;pointer-events:none;border-radius:2px;animation:fall var(--t,2.4s) cubic-bezier(.3,.5,.5,1) forwards}
+@keyframes fall{to{transform:translate(var(--x,0),105vh) rotate(var(--r,540deg));opacity:.9}}
+.fx{position:fixed;z-index:95;pointer-events:none;font:800 20px var(--f-display);color:var(--gold-ink);text-shadow:0 1px 0 var(--bg);animation:rise 1.3s ease-out forwards}
+@keyframes rise{0%{transform:translateY(0) scale(.7);opacity:0}15%{transform:translateY(-12px) scale(1.15);opacity:1}100%{transform:translateY(-70px);opacity:0}}
+.toast{position:fixed;z-index:85;left:50%;top:calc(76px + env(safe-area-inset-top,0px));transform:translateX(-50%);padding:10px 18px;border-radius:99px;background:var(--gold);color:var(--on-gold);font:700 14px var(--f-display);box-shadow:var(--shadow);animation:toast 3.4s forwards;max-width:calc(100vw - 32px)}
+@keyframes toast{0%{transform:translate(-50%,-20px);opacity:0}8%,85%{transform:translate(-50%,0);opacity:1}100%{transform:translate(-50%,-10px);opacity:0}}
+
+/* ---------- Responsive ---------- */
+@media (max-width:1060px){
+  .play-main{grid-template-columns:1fr}
+  .lab,.camp{grid-template-columns:1fr}
+  .side{position:static}
+  #log{height:220px}
+  .side-play{grid-template-columns:1fr 1fr;align-items:start}
+}
+@media (max-width:720px){
+  .side-play{grid-template-columns:1fr}
+  .trace-body{grid-template-columns:1fr}
+  .top-in{gap:8px 12px}
+  .xpbar{width:90px}
+  .nav button{padding:7px 10px}
+  .nav button span.t{display:none}
+  .wf-r{grid-template-columns:90px 1fr 54px}
+  .screen{padding-block:14px 48px}
+  .bigstars svg{width:50px;height:50px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+  .train,.cf{display:none}
+}
+
+.btn[aria-pressed="true"]{background:var(--k8s-t);border-color:color-mix(in srgb,var(--k8s) 55%,transparent);color:var(--k8s)}
+.lab2{display:grid;grid-template-columns:minmax(0,1fr) 232px;gap:18px;align-items:start}
+@media (max-width:720px){.lab2{grid-template-columns:1fr}}
+</style>
+<style>
+/* ---------- Architecture simulator ---------- */
+.ar-cmd{padding:14px 16px;margin-bottom:14px}
+.ar-form{display:flex;gap:10px;align-items:center;padding:6px 8px 6px 14px;border-radius:14px;background:var(--bg2);border:1px solid var(--edge2)}
+.ar-form:focus-within{border-color:var(--focus);box-shadow:0 0 0 3px color-mix(in srgb,var(--focus) 25%,transparent)}
+.ar-form>span{font:600 15px var(--f-mono);color:var(--k8s)}
+.ar-form input{flex:1;min-width:0;background:none;border:0;outline:0;font:15px var(--f-mono);color:var(--ink);padding:9px 2px}
+.ar-scn{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:8px;margin-top:12px}
+.scn{display:grid;grid-template-columns:34px 1fr;gap:2px 10px;align-items:center;text-align:left;padding:10px 12px;border-radius:14px;border:1px solid var(--edge2);background:var(--panel2);min-width:0;transition:border-color .15s,transform .12s}
+.scn:hover{border-color:var(--edge);transform:translateY(-1px)}
+.scn[aria-pressed="true"]{border-color:var(--go);background:var(--k8s-t)}
+.scn .si{grid-row:span 2;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--k8s-t);color:var(--k8s)}
+.scn.scn-net .si{background:color-mix(in srgb,var(--c-data) 16%,transparent);color:var(--c-data)}
+.scn.scn-hb .si{background:color-mix(in srgb,var(--c-health) 18%,transparent);color:var(--c-health)}
+.scn b{font:600 14px var(--f-ui)}
+.scn code{font:500 12px var(--f-mono);color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.ar-main{display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:14px;align-items:start}
+.ar-stage{overflow:hidden;min-width:0}
+.ar-tools{display:flex;gap:10px 16px;flex-wrap:wrap;align-items:center;padding:12px 14px;border-bottom:1px solid var(--edge2)}
+.ar-tools .lab{font:600 12.5px var(--f-ui);color:var(--faint)}
+.ar-scroll{overflow-x:auto;background:var(--board-bg)}
+#arSvg{display:block;width:100%;min-width:900px;height:auto}
+.ar-legend{display:flex;gap:8px 16px;flex-wrap:wrap;padding:10px 14px;font-size:13px;color:var(--muted);border-top:1px solid var(--edge2)}
+.ar-legend span{display:inline-flex;align-items:center;gap:7px}
+.ar-legend i{width:22px;height:5px;border-radius:3px;background:var(--kc)}
+.ar-ctl{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 14px;border-top:1px solid var(--edge2)}
+.ar-dots{display:flex;gap:5px;flex:1 1 200px;flex-wrap:wrap;align-items:center}
+.ar-dots button{width:18px;height:9px;border-radius:5px;border:0;background:var(--edge2);padding:0;transition:background .3s,width .2s}
+.ar-dots button.on{background:var(--ok)}
+.ar-dots button.cur{background:var(--go);width:30px}
+.ar-count{font:600 13px var(--f-mono);color:var(--muted);min-width:72px;text-align:right}
+.ar-side{display:grid;gap:12px;min-width:0}
+.ar-card{padding:16px 18px}
+.ar-n{font:600 12.5px var(--f-mono);color:var(--faint);display:flex;justify-content:space-between;gap:8px}
+.ar-card h3{font:650 17px/1.25 var(--f-display);letter-spacing:-.015em;margin:5px 0 8px;text-wrap:balance}
+.ar-card p{color:var(--muted)}
+.ar-card .pl{font:500 12.5px/1.55 var(--f-mono);background:var(--bg2);border:1px solid var(--edge2);border-radius:10px;padding:9px 12px;margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)}
+.ar-card details{margin-top:10px;border-top:1px solid var(--edge2);padding-top:8px}
+.ar-card summary{cursor:pointer;font:600 13.5px var(--f-ui);color:var(--k8s);padding:2px 0}
+.ar-card details p{margin-top:6px;font-size:14px}
+.ar-card .h{font:650 13.5px var(--f-display);letter-spacing:-.01em;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.xr{display:grid;gap:5px}
+.xs{display:grid;grid-template-columns:26px 1fr;gap:10px;padding:8px 10px;border-radius:12px;border:1px solid transparent;opacity:.5;transition:opacity .25s,background .25s}
+.xs .no{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:700 12px var(--f-mono);background:var(--edge2);color:var(--muted)}
+.xs b{display:block;font-size:14px;line-height:1.3}
+.xs div>span{font-size:13px;color:var(--muted);display:block;line-height:1.4}
+.xs.done{opacity:.85}.xs.done .no{background:var(--ok);color:var(--on-ok)}
+.xs.on{opacity:1;background:var(--k8s-t);border-color:color-mix(in srgb,var(--k8s) 45%,transparent)}
+.xs.on .no{background:var(--go);color:var(--on-go)}
+.xs:not(.on):not(.done) div>span{display:none}
+.keys{font:12.5px/1.5 var(--f-mono);display:grid;gap:2px;max-height:132px;overflow:auto;padding:8px 10px;background:var(--bg2);border:1px solid var(--edge2);border-radius:10px}
+.keys div{color:var(--muted);overflow-wrap:anywhere}
+.keys .hot{color:var(--c-write);animation:stamp .7s;font-weight:600}
+.ptab{width:100%;border-collapse:collapse;font:13px var(--f-mono);margin-top:10px}
+.ptab td,.ptab th{text-align:left;padding:4px 6px;border-bottom:1px solid var(--edge2)}
+.ptab th{color:var(--faint);font-weight:600;font-size:12px}
+.ph{font:600 11.5px var(--f-ui);padding:1px 8px;border-radius:99px;white-space:nowrap}
+.ph.Pending{background:var(--edge2);color:var(--muted)}.ph.Scheduled,.ph.Creating{background:var(--warn-t);color:var(--warn)}
+.ph.Running{background:var(--ok-t);color:var(--ok)}.ph.Terminating,.ph.Unknown{background:var(--bad-t);color:var(--bad)}
+.cn{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.cn button{border:1px solid var(--edge2);background:var(--panel2);border-radius:99px;padding:3px 11px;font:500 12.5px var(--f-mono);color:var(--muted)}
+.cn button:hover{border-color:var(--k8s);color:var(--ink)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13.5px;margin-top:8px}
+.kv dt{color:var(--faint)}.kv dd{margin:0;overflow-wrap:anywhere}
+
+/* svg parts */
+.ar-g{--ca:var(--k8s)}
+.ac{cursor:pointer;--ca:var(--k8s);transition:opacity .3s}
+.ac.wk{--ca:var(--c-watch)}.ac.ext{--ca:var(--argo)}
+.ac-r{fill:var(--panel);stroke:var(--edge);stroke-width:2;transition:stroke .25s,fill .4s}
+.ac-i{fill:color-mix(in srgb,var(--ca) 18%,var(--panel))}
+.ac .nm{font:700 16px var(--f-ui);fill:var(--ink)}
+.ac .sb{font:500 12.5px var(--f-mono);fill:var(--muted)}
+.ac use{color:var(--ca);stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ac:hover .ac-r{stroke:var(--ca)}
+.ac.act .ac-r{stroke:var(--ca);stroke-width:3.5;filter:drop-shadow(0 0 9px color-mix(in srgb,var(--ca) 60%,transparent))}
+.ac.busy .ac-r{animation:busy 1s infinite}
+@keyframes busy{50%{stroke-width:6}}
+.ac.sel .ac-r{stroke:var(--gold);stroke-width:3.5}
+.ac.down .ac-r{fill:var(--tile-dead);stroke:var(--bad);stroke-dasharray:5 4}
+.ac.dim{opacity:.3}
+.grp-r{fill:color-mix(in srgb,var(--ca) 7%,var(--bg));stroke:color-mix(in srgb,var(--ca) 45%,var(--edge2));stroke-width:2;transition:fill .5s}
+.grp-r.down{fill:color-mix(in srgb,var(--bad) 9%,var(--bg));stroke:var(--bad);stroke-dasharray:7 5}
+.grp-t{font:700 15.5px var(--f-display);fill:var(--ca)}
+.grp-s{font:500 13px var(--f-ui);fill:var(--muted)}
+.tray{fill:var(--bg2);stroke:var(--edge2);stroke-width:1.5}
+.ae{fill:none;stroke:var(--edge);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;opacity:.7;transition:opacity .3s,stroke .3s,stroke-width .3s}
+.ae.hl{stroke:var(--gold);opacity:1;stroke-width:4}
+.ae.lit{stroke:var(--kc);opacity:.6;stroke-width:4}
+.ae.on{stroke:var(--kc);opacity:1;stroke-width:5}
+.lens-c .ae.g-n,.lens-n .ae.g-c{opacity:.1}
+.lens-n .ac.cp,.lens-n .ac.kc,.lens-c .ac.ext{opacity:.3}
+.k-req{--kc:var(--c-req)}.k-write{--kc:var(--c-write)}.k-watch{--kc:var(--c-watch)}.k-resp{--kc:var(--c-resp)}.k-data{--kc:var(--c-data)}.k-health{--kc:var(--c-health)}
+.el rect{fill:var(--panel);stroke:var(--edge2);stroke-width:1}
+.el text{font:600 11.5px var(--f-mono);fill:var(--muted);text-anchor:middle}
+.no-lab .el{display:none}
+.pk-chip rect{fill:var(--panel);stroke:var(--kc);stroke-width:2}
+.pk-chip text{font:600 12px var(--f-mono);fill:var(--ink);text-anchor:middle}
+.cmdtxt{font:600 13px var(--f-mono);fill:var(--ink)}
+.cmdcur{animation:blink 1s steps(2) infinite;fill:var(--k8s)}
+@keyframes blink{50%{opacity:0}}
+.pod.term .cube{opacity:.9}
+@media (max-width:1200px){.ar-main{grid-template-columns:1fr}.ar-side{grid-template-columns:1fr 1fr;align-items:start}}
+@media (max-width:760px){.ar-side{grid-template-columns:1fr}}
+</style>
+
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.700 17.700l1.400 1.400M2 12h2M20 12h2M4.900 19.100l1.400-1.400M17.700 6.300l1.400-1.400"/></symbol>
+<symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5.500" rx="8" ry="3"/><path d="M4 5.500v6.500c0 1.700 3.600 3 8 3s8-1.300 8-3V5.500M4 12v6.500c0 1.700 3.600 3 8 3s8-1.300 8-3V12"/></symbol>
+<symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.500" y="5" width="17" height="15.500" rx="2.500"/><path d="M3.500 10h17M8 3v4M16 3v4M8.500 14.500l2 2 4-4"/></symbol>
+<symbol id="i-loop" viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 1-13.700 5.600M4 12a8 8 0 0 1 13.700-5.600"/><path d="M18 3v4h-4M6 21v-4h4"/></symbol>
+<symbol id="i-pulse" viewBox="0 0 24 24"><path d="M2 12h4l2.500-6.500 4 13 2.500-6.500H22"/></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></symbol>
+<symbol id="i-lb" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.500"/><circle cx="5" cy="19" r="2.500"/><circle cx="12" cy="19" r="2.500"/><circle cx="19" cy="19" r="2.500"/><path d="M12 7.500V12M12 12 5 16.500M12 12v4.500M12 12l7 4.500"/></symbol>
+<symbol id="i-net" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.500"/><circle cx="4.500" cy="6" r="2"/><circle cx="19.500" cy="6" r="2"/><circle cx="4.500" cy="18" r="2"/><circle cx="19.500" cy="18" r="2"/><path d="M6 7.200l4.200 3.300M18 7.200l-4.200 3.300M6 16.800l4.200-3.300M18 16.800l-4.200-3.300"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.800A9 9 0 1 1 11.200 3a7 7 0 0 0 9.800 9.800z"/></symbol>
+<symbol id="i-cluster" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="6" rx="1.500"/><rect x="13" y="3" width="8" height="6" rx="1.500"/><rect x="3" y="15" width="8" height="6" rx="1.500"/><rect x="13" y="15" width="8" height="6" rx="1.500"/><path d="M7 9v6M17 9v6M11 6h2M11 18h2"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></symbol>
+<symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.700c.6.5 1 1.300 1 2.300h6c0-1 .4-1.800 1-2.300A7 7 0 0 0 12 2z"/></symbol>
+<symbol id="i-term" viewBox="0 0 24 24"><path d="M4 17l6-6-6-6M12 19h8"/></symbol>
+<symbol id="i-snd" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.500 8.500a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></symbol>
+<symbol id="i-mute" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M22 9l-6 6M16 9l6 6"/></symbol>
+<symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.500a3.500 3.500 0 0 0 0-7h-11a3.500 3.500 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></symbol>
+<symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></symbol>
+<symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16.200 7.800-2.100 6.300-6.300 2.100 2.100-6.300z"/></symbol>
+<symbol id="i-replay" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.700L3 8"/><path d="M3 3v5h5"/></symbol>
+<symbol id="i-step" viewBox="0 0 24 24"><path d="M5 4l10 8-10 8z"/><path d="M19 5v14"/></symbol>
+<symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></symbol>
+<symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
+<symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 22V4M5 4h13l-2 4 2 4H5"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.500 9 8 11 4.500-2 8-6 8-11V5z"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></symbol>
+<symbol id="i-hub" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.500"/><circle cx="5" cy="19" r="2.500"/><circle cx="19" cy="19" r="2.500"/><path d="M12 7.500v4M12 11.500l-5.500 5.500M12 11.500l5.500 5.500"/></symbol>
+<symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></symbol>
+<symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></symbol>
+<symbol id="i-reply" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v5"/></symbol>
+<symbol id="i-helm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7.500"/><path d="M12 2v4.500M12 17.500V22M2 12h4.500M17.500 12H22M5 5l3.200 3.200M15.800 15.800 19 19M5 19l3.200-3.200M15.800 8.200 19 5"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 2.500l2.900 6 6.600.9-4.800 4.600 1.200 6.500L12 17.400 6.100 20.500l1.200-6.500L2.500 9.400l6.600-.9z"/></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21s-8-5.200-8-11a4.500 4.500 0 0 1 8-2.800A4.500 4.500 0 0 1 20 10c0 5.800-8 11-8 11z"/></symbol>
+<symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 2c1 3.500 5 5.500 5 10.500A5 5 0 0 1 7 13c0-2 1-3 2-4 0 2 1 2.500 1.500 2.500C11 9.500 10.500 5 12 2z"/></symbol>
+</defs></svg>
+
+<header class="top"><div class="wrap top-in">
+  <button class="logo" data-go="campaign" aria-label="KubeVerse, back to the campaign map">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="var(--panel2)"/><path d="M6 23h7l6-13h7" fill="none" stroke="var(--k8s)" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 17h5" stroke="var(--argo)" stroke-width="3.500" stroke-linecap="round"/><circle cx="19" cy="10" r="3.500" fill="var(--gold)"/></svg>
+    KubeVerse
+  </button>
+  <nav class="nav" aria-label="Screens">
+    <button data-go="campaign"><svg class="ic"><use href="#i-compass"/></svg><span class="t">Campaign</span></button>
+    <button data-go="play"><svg class="ic"><use href="#i-term"/></svg><span class="t">Play</span></button>
+    <button data-go="trace"><svg class="ic"><use href="#i-route"/></svg><span class="t">Trace Lab</span></button>
+    <button data-go="arch"><svg class="ic"><use href="#i-cluster"/></svg><span class="t">Architecture</span></button>
+    <button data-go="drill"><svg class="ic"><use href="#i-zap"/></svg><span class="t">Pager Rush</span></button>
+  </nav>
+  <div class="me">
+    <div class="rank">
+      <div class="rank-badge"><svg class="ic"><use href="#i-helm"/></svg></div>
+      <div><b id="rankName">Deckhand</b><div class="xpbar" id="xpBar" role="progressbar" aria-label="XP to next rank"><i></i></div></div>
+      <span class="xpnum" id="xpNum">0 XP</span>
+    </div>
+    <span class="streak" title="Day streak (demo data)"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-flame"/></svg><span id="streakN">4</span></span>
+    <button class="iconbtn" id="theme" aria-label="Switch to light mode" title="Switch theme"><svg class="ic"><use href="#i-sun"/></svg></button>
+    <button class="iconbtn" id="snd" aria-pressed="false" aria-label="Sound effects off"><svg class="ic"><use href="#i-mute"/></svg></button>
+  </div>
+</div></header>
+
+<main class="wrap">
+<!-- ================= CAMPAIGN ================= -->
+<section class="screen" id="s-campaign" data-screen="campaign">
+  <div class="hd">
+    <div><h1>Pick a line. Ride to the next stop.</h1><p>Every mission is a station on a metro map. Finish a stop to unlock the next one, earn up to three stars, and collect badges for habits that make you good on call.</p></div>
+  </div>
+  <div class="camp">
+    <div>
+      <div class="resume" id="resume"></div>
+      <div id="lines"></div>
+    </div>
+    <aside class="side" aria-label="Mission briefing and progress">
+      <div class="panel brief" id="brief"></div>
+      <div class="panel daily"><div class="card-h">Daily quest <span class="tag gold">+40 XP</span></div><div class="dq"><ul id="dq"></ul></div></div>
+      <div class="panel badges"><div class="card-h">Badges <span class="xpnum" id="bdCount"></span></div><div class="bgrid" id="bgrid"></div></div>
+      <div class="panel ladder"><div class="card-h">Ranks</div><div class="rl" id="rl"></div></div>
+    </aside>
+  </div>
+</section>
+
+<!-- ================= PLAY ================= -->
+<section class="screen" id="s-play" data-screen="play" hidden>
+  <div class="obj">
+    <div class="skip" id="skip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><use href="#i-helm"/></svg></div>
+    <div class="say"><div class="k"><span id="stepK">Objective 1 of 7</span><span class="pips" id="pips"></span></div><div class="t" id="say" aria-live="polite"></div></div>
+    <div class="hud">
+      <div><span class="lab">Error budget</span><span class="hearts" id="hearts"></span></div>
+      <div class="slo" id="slo"><span class="lab">Availability <b id="sloN">100%</b></span><div class="bar"><i></i></div></div>
+      <div><span class="lab">Combo</span><span class="combo" id="combo">×1</span></div>
+      <button class="btn sm" id="hintBtn"><svg class="ic"><use href="#i-bulb"/></svg>Hint <span class="xpnum">−5 XP</span></button>
+    </div>
+  </div>
+  <div class="play-main">
+    <div>
+      <div class="board-card" id="boardCard">
+        <div class="board-tools">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <div class="seg" role="group" aria-label="Packet speed"><button data-spd="0.5" aria-pressed="false">Slow-mo</button><button data-spd="1" aria-pressed="true">1×</button><button data-spd="2.2" aria-pressed="false">2×</button></div>
+            <button class="btn sm" id="stepMode" aria-pressed="false"><svg class="ic"><use href="#i-step"/></svg>Step each hop</button>
+            <button class="btn sm go nexthop" id="nextHop" hidden>Next hop<svg class="ic"><use href="#i-step"/></svg></button>
+          </div>
+          <span class="chip" id="sent">0 requests</span>
+        </div>
+        <svg id="board" role="img" aria-label="Cluster board: a client, DNS and a Service connected by rails to two worker nodes holding Pods"></svg>
+        <div class="flash" id="flash"></div>
+        <div id="boardOverlay"></div>
+      </div>
+      <div class="panel trace" id="traceCard">
+        <div class="trace-h"><h3>Packet trace</h3><span class="req" id="reqTxt">No request yet. Send one with the <b>curl</b> card.</span></div>
+        <div class="trace-body">
+          <div class="tl-wrap"><div class="tl" id="tl"></div></div>
+          <div class="pass" id="pass"></div>
+        </div>
+        <div class="cap" id="cap">Every request you send leaves a trail here, station by station. Tap a station to learn what it does.</div>
+        <div class="hist" id="hist"><span class="lbl">Trains so far</span></div>
+      </div>
+    </div>
+    <div class="side-play">
+      <div class="panel term">
+        <div class="term-h"><span>night-shift ~ prod</span><span class="xpnum">type or tap a card</span></div>
+        <div id="log" role="log" aria-live="polite"></div>
+        <form class="cli" id="cliForm" autocomplete="off"><span>$</span><input id="cli" aria-label="Command" placeholder="kubectl get pods" spellcheck="false" autocapitalize="off"><button class="btn sm" type="submit">Run</button></form>
+      </div>
+      <div>
+        <div class="deck-h">Command deck <span>tap to play a card</span></div>
+        <div class="cards" id="cards"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= TRACE LAB ================= -->
+<section class="screen" id="s-trace" data-screen="trace" hidden>
+  <div class="hd"><div><h1>Trace Lab</h1><p>Every request is a train on a six-stop line. Pick one, scrub through it and see what each station did to the packet. Requests you send in the game appear here too.</p></div></div>
+  <div class="lab">
+    <div class="panel blist" id="blist"></div>
+    <div class="panel detail" id="detail"></div>
+  </div>
+</section>
+
+<!-- ================= DRILL ================= -->
+<!-- ================= ARCHITECTURE ================= -->
+<section class="screen" id="s-arch" data-screen="arch" hidden></section>
+
+<section class="screen" id="s-drill" data-screen="drill" hidden><div class="drill" id="drill"></div></section>
+</main>
+<div id="modalHost"></div>
+<script>
+(()=>{
+'use strict';
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const NS='http://www.w3.org/2000/svg';
+const svgEl=(t,a={},p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ico=(n,c='ic')=>`<svg class="${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+
+/* ---------- profile (demo data, in memory) ---------- */
+const RANKS=[['Deckhand',0],['Operator',200],['Navigator',500],['Helmsman',1000]];
+const P={xp:120,streak:4,badges:new Set(),done:{},daily:{req:0,pred:0,flaw:0},dailyPaid:false,fresh:new Set()};
+const BADGES=[
+ {id:'first',n:'First packet',d:'Send your first request',i:'route'},
+ {id:'oracle',n:'Oracle',d:'Call a request correctly',i:'target'},
+ {id:'tracer',n:'Trace reader',d:'Open a station in the trace',i:'eye'},
+ {id:'step',n:'Frame by frame',d:'Use Step each hop',i:'step'},
+ {id:'fire',n:'Firefighter',d:'Drain a failing node',i:'shield'},
+ {id:'flawless',n:'Flawless',d:'Finish with a full error budget',i:'heart'},
+ {id:'rush',n:'Rush hour',d:'Score 5 in Pager Rush',i:'zap'},
+ {id:'stars',n:'Three stars',d:'Earn all three stars',i:'trophy'}];
+const rankOf=xp=>{let r=0;RANKS.forEach((x,i)=>{if(xp>=x[1])r=i});return r};
+function renderMe(){
+  const r=rankOf(P.xp),lo=RANKS[r][1],hi=RANKS[r+1]?RANKS[r+1][1]:null;
+  $('#rankName').textContent=RANKS[r][0];
+  const w=hi?clamp((P.xp-lo)/(hi-lo),0,1)*100:100;
+  $('#xpBar').style.setProperty('--w',w+'%');$('#xpBar').setAttribute('aria-valuenow',Math.round(w));
+  $('#xpNum').textContent=P.xp+' XP'+(hi?' · '+(hi-P.xp)+' to '+RANKS[r+1][0]:'');
+  $('#streakN').textContent=P.streak;
+}
+function addXP(n,at){
+  const before=rankOf(P.xp);P.xp+=n;renderMe();
+  let x=innerWidth/2,y=140;
+  if(at){const b=at.getBoundingClientRect();x=b.left+b.width/2;y=b.top+b.height/2}
+  fx('+'+n+' XP',x,y);
+  if(rankOf(P.xp)>before){sfx('win');toast('Rank up: '+RANKS[rankOf(P.xp)][0]);if(!RM)confetti(40)}
+}
+function grant(id){
+  if(P.badges.has(id))return;P.badges.add(id);P.fresh.add(id);
+  const b=BADGES.find(b=>b.id===id);toast('Badge unlocked: '+b.n);sfx('ok');renderBadges();
+  return b;
+}
+function renderBadges(){
+  const g=$('#bgrid');if(!g)return;
+  g.innerHTML=BADGES.map(b=>`<div class="bd ${P.badges.has(b.id)?'on':''} ${P.fresh.has(b.id)?'fresh':''}" title="${esc(b.d)}"><div class="em">${ico(P.badges.has(b.id)?b.i:'lock')}</div>${esc(b.n)}</div>`).join('');
+  $('#bdCount').textContent=P.badges.size+' of '+BADGES.length;
+  P.fresh.clear();
+}
+
+/* ---------- theme ---------- */
+const ROOT=document.documentElement,SYSD=matchMedia('(prefers-color-scheme: dark)');
+const curTheme=()=>ROOT.dataset.theme||(SYSD.matches?'dark':'light');
+function syncThemeBtn(){const d=curTheme()==='dark',b=$('#theme');b.innerHTML=ico(d?'sun':'moon');b.setAttribute('aria-label',d?'Switch to light mode':'Switch to dark mode');b.title=b.getAttribute('aria-label')}
+try{const s=localStorage.getItem('kv-theme');if(s==='light'||s==='dark')ROOT.dataset.theme=s}catch(e){}
+$('#theme').addEventListener('click',()=>{
+  const t=curTheme()==='dark'?'light':'dark';ROOT.classList.add('theming');ROOT.dataset.theme=t;
+  try{localStorage.setItem('kv-theme',t)}catch(e){}
+  syncThemeBtn();setTimeout(()=>ROOT.classList.remove('theming'),500);
+});
+SYSD.addEventListener('change',syncThemeBtn);
+new MutationObserver(syncThemeBtn).observe(ROOT,{attributes:true,attributeFilter:['data-theme']});
+syncThemeBtn();
+
+/* ---------- sound (off by default; plays only after the viewer turns it on) ---------- */
+const SND={on:false,ctx:null};
+function tone(f,d=.12,type='sine',v=.07,at=0){
+  if(!SND.on)return;try{
+    const c=SND.ctx||(SND.ctx=new (window.AudioContext||window.webkitAudioContext)());
+    const o=c.createOscillator(),g=c.createGain(),t=c.currentTime+at;
+    o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+    o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+d+.02);
+  }catch(e){}
+}
+function sfx(k,i=0){
+  if(k==='click')tone(520,.06,'triangle');
+  else if(k==='hop')tone(330+i*70,.09,'triangle');
+  else if(k==='ok'){tone(660,.1);tone(880,.14,'sine',.07,.09)}
+  else if(k==='bad'){tone(180,.25,'sawtooth',.05);tone(130,.3,'sawtooth',.05,.12)}
+  else if(k==='alarm'){[0,.22,.44].forEach(t=>{tone(880,.12,'square',.04,t);tone(660,.12,'square',.04,t+.11)})}
+  else if(k==='win'){[523,659,784,1046].forEach((f,j)=>tone(f,.2,'triangle',.07,j*.1))}
+  else if(k==='pop')tone(440,.1,'sine',.06);
+}
+$('#snd').addEventListener('click',e=>{
+  SND.on=!SND.on;const b=e.currentTarget;b.setAttribute('aria-pressed',SND.on);
+  b.setAttribute('aria-label','Sound effects '+(SND.on?'on':'off'));
+  b.innerHTML=ico(SND.on?'snd':'mute');if(SND.on)sfx('ok');
+});
+
+/* ---------- feedback bits ---------- */
+function toast(msg){const t=document.createElement('div');t.className='toast';t.setAttribute('role','status');t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),3500)}
+function fx(text,x,y){const e=document.createElement('div');e.className='fx';e.textContent=text;e.style.left=(x-30)+'px';e.style.top=y+'px';document.body.appendChild(e);setTimeout(()=>e.remove(),1400)}
+function confetti(n=70){
+  if(RM)return;const cols=['var(--gold)','var(--k8s)','var(--argo)','var(--helm)','var(--junc)','var(--ok)'];
+  for(let i=0;i<n;i++){const s=document.createElement('span');s.className='cf';
+    s.style.left=Math.random()*100+'vw';s.style.background=cols[i%cols.length];
+    s.style.setProperty('--x',(Math.random()*240-120)+'px');s.style.setProperty('--r',(Math.random()*900-300)+'deg');
+    s.style.setProperty('--t',(1.8+Math.random()*1.6)+'s');s.style.animationDelay=Math.random()*.4+'s';
+    document.body.appendChild(s);setTimeout(()=>s.remove(),4200)}
+}
+function modal(html){const h=$('#modalHost');h.innerHTML=`<div class="modal" role="dialog" aria-modal="true"><div class="mcard">${html}</div></div>`;const b=$('button',h);if(b)b.focus()}
+function closeModal(){$('#modalHost').innerHTML=''}
+const stars=(n,cls='stars')=>`<span class="${cls}" aria-label="${n} of 3 stars">${[0,1,2].map(i=>`<svg viewBox="0 0 24 24" class="${i<n?'on':''}"><use href="#i-star"/></svg>`).join('')}</span>`;
+
+/* ---------- router ---------- */
+const hooks={};
+function show(name){
+  if(!$('#s-'+name))name='campaign';
+  $$('[data-screen]').forEach(s=>s.hidden=s.dataset.screen!==name);
+  $$('.nav button').forEach(b=>{if(b.dataset.go===name)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+  if(location.hash.slice(1)!==name)history.replaceState(null,'','#'+name);
+  scrollTo(0,0);hooks[name]&&hooks[name]();
+}
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){sfx('click');show(g.dataset.go)}});
+addEventListener('hashchange',()=>show(location.hash.slice(1)||'campaign'));
+
+/* =================== BOARD =================== */
+const slotsLand=y=>[[545,y],[625,y],[705,y],[785,y]];
+const slotsPort=x=>[[x,350],[x,436],[x,522],[x,608]];
+const LAY={
+ land:{W:900,H:520,client:[74,262],dns:[188,262],svc:[304,262],lab:'below',
+  ctrl:{x:30,y:28,w:236,h:112},
+  nodes:{w1:{tile:{x:450,y:24,w:420,h:222},entry:[450,135],slots:slotsLand(135),mid:[386,262,386,135]},
+         w2:{tile:{x:450,y:274,w:420,h:222},entry:[450,385],slots:slotsLand(385),mid:[386,262,386,385]}}},
+ port:{W:420,H:700,client:[210,44],dns:[210,114],svc:[210,184],lab:'left',
+  ctrl:{x:262,y:10,w:150,h:104},
+  nodes:{w1:{tile:{x:8,y:240,w:198,h:450},entry:[158,288],slots:slotsPort(158),mid:[210,220,158,220]},
+         w2:{tile:{x:214,y:240,w:198,h:450},entry:[364,288],slots:slotsPort(364),mid:[210,220,364,220]}}}};
+const B={svg:$('#board'),mode:null,L:null,pods:{},node:{},route:{},onPod:null};
+const NODE_NAME={w1:'worker-01',w2:'worker-02'};
+
+function rpath(pts,r=16){
+  let d=`M${pts[0][0]} ${pts[0][1]}`;
+  for(let i=1;i<pts.length-1;i++){
+    const [x0,y0]=pts[i-1],[x1,y1]=pts[i],[x2,y2]=pts[i+1];
+    const l1=Math.hypot(x1-x0,y1-y0),l2=Math.hypot(x2-x1,y2-y1);
+    if(!l1||!l2)continue;
+    const rr=Math.min(r,l1/2,l2/2);
+    d+=` L${x1-(x1-x0)/l1*rr} ${y1-(y1-y0)/l1*rr} Q${x1} ${y1} ${x1+(x2-x1)/l2*rr} ${y1+(y2-y1)/l2*rr}`;
+  }
+  const e=pts[pts.length-1];return d+` L${e[0]} ${e[1]}`;
+}
+function routePts(n,i){
+  const L=B.L,N=L.nodes[n],m=N.mid;
+  const pts=[L.svc];
+  if(B.mode==='land')pts.push([m[0],m[1]],[m[2],m[3]]);else pts.push([m[0],m[1]],[m[2],m[3]]);
+  pts.push(N.entry,N.slots[i]);return pts;
+}
+const slotPos=(n,i)=>B.L.nodes[n].slots[i];
+
+function cubeG(parent){
+  const g=svgEl('g',{class:'cube'},parent),h=23,d=13,w=22.6,c=11.5,st={stroke:'var(--bg)','stroke-opacity':.4,'stroke-width':1,'stroke-linejoin':'round'};
+  const P=a=>a.map(p=>p.join(',')).join(' ');
+  svgEl('polygon',{class:'cl',points:P([[-w,c-h],[0,c-h+d],[0,c+d],[-w,c]]),...st},g);
+  svgEl('polygon',{class:'cr',points:P([[w,c-h],[0,c-h+d],[0,c+d],[w,c]]),...st},g);
+  svgEl('polygon',{class:'ct',points:P([[0,c-h-d],[w,c-h],[0,c-h+d],[-w,c-h]]),...st},g);
+  return g;
+}
+function slab(p,x,y,w,h,r=18){
+  svgEl('rect',{class:'b-tile-side',x,y:y+10,width:w,height:h,rx:r},p);
+  return svgEl('rect',{class:'b-tile-top',x,y,width:w,height:h,rx:r},p);
+}
+function station(p,[x,y],name,sub,icon,r,label){
+  const g=svgEl('g',{class:'stn','data-n':name},p);
+  svgEl('circle',{class:'station-c',cx:x,cy:y,r},g);
+  svgEl('use',{href:'#i-'+icon,x:x-11,y:y-11,width:22,height:22,style:'color:var(--ink)',stroke:'currentColor',fill:'none','stroke-width':2,'stroke-linecap':'round','stroke-linejoin':'round'},g);
+  const left=B.L.lab==='left';
+  const tx=left?x-r-14:x, ty=left?y-2:y+r+24, anc=left?'end':'middle';
+  svgEl('text',{class:'b-t1',x:tx,y:ty,'text-anchor':anc},g).textContent=label||name;
+  if(sub)svgEl('text',{class:'b-m2',x:tx,y:ty+19,'text-anchor':anc},g).textContent=sub;
+  return g;
+}
+function build(){
+  const svg=B.svg;svg.innerHTML='';
+  B.mode=B.pickMode||'land';const L=B.L=LAY[B.mode];
+  svg.setAttribute('viewBox',`0 0 ${L.W} ${L.H}`);
+  const G_=c=>svgEl('g',{class:c},svg);
+  const gT=G_('tiles'),gR=G_('rails'),gS=G_('stations'),gE=G_('endp');B.gP=G_('pods');B.gTmp=G_('tmp');B.gPkt=G_('pkts');B.gFx=G_('fx');
+  // control plane
+  const c=L.ctrl;slab(gT,c.x,c.y,c.w,c.h,16);
+  svgEl('text',{class:'b-t1',x:c.x+18,y:c.y+34},gT).textContent='Control plane';
+  svgEl('text',{class:'b-t2',x:c.x+18,y:c.y+56},gT).textContent=B.mode==='land'?'API · scheduler · controllers':'API · scheduler';
+  [0,1,2].forEach(i=>svgEl('circle',{class:'cp-led',cx:c.x+26+i*22,cy:c.y+c.h-24,r:6,fill:['var(--ok)','var(--warn)','var(--k8s)'][i]},gT));
+  // nodes
+  ['w1','w2'].forEach(n=>{
+    const N=L.nodes[n],t=N.tile,g=svgEl('g',{class:'node','data-n':n},gT);
+    slab(g,t.x,t.y,t.w,t.h);
+    const hx=t.x+22,hy=t.y+(B.mode==='land'?38:36);
+    svgEl('text',{class:'b-t1',x:hx,y:hy},g).textContent=NODE_NAME[n];
+    const py=B.mode==='land'?hy-4:hy+14, px=B.mode==='land'?hx+112:hx;
+    const pill=svgEl('rect',{class:'b-pill st',x:px,y:py-14,width:B.mode==='land'?196:122,height:26,rx:13},g);
+    const ptxt=svgEl('text',{class:'b-stxt',x:px+14,y:py+4},g);
+    const hbx=B.mode==='land'?t.x+t.w-34:t.x+t.w-22,hby=t.y+34;
+    svgEl('circle',{class:'hb',cx:hbx,cy:hby,r:9},g);svgEl('circle',{cx:hbx,cy:hby,r:5,fill:'var(--ok)',class:'hbdot'},g);
+    const flat=svgEl('path',{d:`M${hbx-12} ${hby} h24`,stroke:'var(--bad)','stroke-width':3,'stroke-linecap':'round',opacity:0,class:'flat'},g);
+    const cap=svgEl('text',{class:'b-m2',x:hx,y:t.y+t.h-18},g);
+    B.node[n]={g,pill,ptxt,cap,dot:g.querySelector('.hbdot'),flat};
+    // rail + slots
+    B.route[n]=N.slots.map((_,i)=>rpath(routePts(n,i)));
+    svgEl('path',{class:'b-rail',d:B.route[n][3]},gR);
+    N.slots.forEach(([x,y])=>svgEl('path',{class:'b-slot',d:`M${x} ${y-14} l24 14 l-24 14 l-24 -14z`},gR));
+  });
+  // trunk
+  const tr=rpath([L.client,L.dns,L.svc]);B.trunk=[rpath([L.client,L.dns]),rpath([L.dns,L.svc])];
+  svgEl('path',{class:'b-rail',d:tr},gR);
+  station(gS,L.client,'client','curl','monitor',20,'client');
+  station(gS,L.dns,'dns','CoreDNS','book',17,'DNS');
+  station(gS,L.svc,'svc','kube-proxy','hub',24,'svc/web');
+  B.stn={};$$('.stn',gS).forEach(e=>B.stn[e.dataset.n]=e);
+  // endpoints widget (wide layout only)
+  B.gE=gE;B.pods={};
+  syncAll(false);
+}
+function drawEndpoints(){
+  const g=B.gE;if(!g)return;g.innerHTML='';
+  if(B.mode!=='land')return;
+  const x=30,y=364,w=372,h=134;slab(g,x,y,w,h,16).setAttribute('class','b-tile-top');
+  svgEl('text',{class:'b-t1',x:x+18,y:y+32},g).textContent='svc/web endpoints';
+  svgEl('text',{class:'b-m2',x:x+w-18,y:y+32,'text-anchor':'end'},g).textContent='next ▸';
+  const eps=G.endpoints();
+  eps.slice(0,4).forEach((p,i)=>{
+    const yy=y+58+i*20,next=i===G.rr%Math.max(1,eps.length);
+    const dead=!G.nodes[p.node].hb;
+    svgEl('text',{class:'b-m',x:x+18,y:yy,fill:next?'var(--gold-ink)':'var(--ink)'},g).textContent=(next?'▸ ':'  ')+p.name;
+    svgEl('text',{class:'b-m2',x:x+150,y:yy,fill:dead?'var(--bad)':'var(--muted)'},g).textContent=NODE_NAME[p.node]+(dead?'  ✕':'');
+    svgEl('text',{class:'b-m2',x:x+w-18,y:yy,'text-anchor':'end'},g).textContent=p.ip;
+  });
+  if(!eps.length)svgEl('text',{class:'b-m2',x:x+18,y:y+66},g).textContent='no ready endpoints';
+}
+function mkPod(p){
+  const g=svgEl('g',{class:'pod',tabindex:0,role:'img','data-id':p.id},B.gP);
+  cubeG(g);
+  svgEl('circle',{class:'badge-c',cx:25,cy:-22,r:9},g);svgEl('text',{class:'badge-t',x:25,y:-17.500},g);
+  svgEl('text',{class:'b-m',x:0,y:48,'text-anchor':'middle'},g).textContent=p.name;
+  svgEl('rect',{x:-34,y:-34,width:68,height:96,fill:'transparent'},g);
+  g.addEventListener('click',()=>B.onPod&&B.onPod(p.id));
+  g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();B.onPod&&B.onPod(p.id)}});
+  return g;
+}
+function syncAll(animate){
+  ['w1','w2'].forEach(n=>{
+    const N=G.nodes[n],V=B.node[n];if(!V)return;
+    V.g.classList.toggle('dead',!N.hb);
+    const cd=N.cordoned&&B.mode==='land'?' · cordoned':'';
+    V.ptxt.textContent=(N.hb?'✓ Ready':'✕ NotReady')+cd;
+    V.dot.setAttribute('opacity',N.hb?1:0);V.flat.setAttribute('opacity',N.hb?0:1);
+    const used=G.pods.filter(p=>p.node===n).length;
+    V.cap.textContent=N.hb?used+' of 4 slots used'+(N.cordoned?' · cordoned':''):(used?(B.mode==='land'?'no heartbeat for 40s · ':'')+used+' Pods unknown':'drained · no Pods left');
+    V.cap.setAttribute('fill',N.hb?'var(--muted)':'var(--bad)');
+  });
+  const seen=new Set();
+  G.pods.forEach(p=>{
+    seen.add(p.id);let e=B.pods[p.id];
+    if(!e){e=B.pods[p.id]=mkPod(p);if(animate)e.classList.add('new')}
+    const pos=slotPos(p.node,p.slot);e.setAttribute('transform',`translate(${pos[0]} ${pos[1]})`);
+    const dead=!G.nodes[p.node].hb;
+    e.classList.toggle('pend',p.phase==='Pending');
+    e.classList.toggle('unk',dead&&p.phase==='Running');
+    const t=e.querySelector('.badge-t');t.textContent=p.phase==='Pending'?'…':dead?'?':'✓';
+    e.setAttribute('aria-label',`Pod ${p.name} on ${NODE_NAME[p.node]}, ${p.phase==='Pending'?'Pending':dead?'status unknown, node not reporting':'Running'}`);
+  });
+  Object.keys(B.pods).forEach(id=>{if(!seen.has(id)){const e=B.pods[id];delete B.pods[id];if(animate){e.classList.add('gone');setTimeout(()=>e.remove(),480)}else e.remove()}});
+  drawEndpoints();
+}
+/* --- packets and effects --- */
+let gateRes=null;
+function gate(){
+  if(!G.step)return Promise.resolve();
+  const b=$('#nextHop');b.hidden=false;
+  return new Promise(r=>{gateRes=()=>{b.hidden=true;gateRes=null;r()}});
+}
+$('#nextHop').addEventListener('click',()=>{sfx('click');gateRes&&gateRes()});
+function travel(d,ms,o={}){
+  return new Promise(res=>{
+    const path=svgEl('path',{d,fill:'none'},B.gTmp),Ln=path.getTotalLength();
+    const grp=svgEl('g',{class:'pkt-glow',style:`color:${o.color||'var(--pk-req)'}`},B.gPkt);
+    const trail=[0,1,2,3,4].map(i=>svgEl('circle',{r:8-i*1.2,fill:'currentColor',opacity:.5-i*.09},grp));
+    const head=svgEl('circle',{r:9,fill:'#fff',stroke:'currentColor','stroke-width':4},grp);
+    const dur=ms/G.speed*(RM?.6:1),t0=performance.now();
+    const at=u=>path.getPointAtLength(o.rev?Ln*(1-clamp(u,0,1)):Ln*clamp(u,0,1));
+    (function f(now){
+      const u=clamp((now-t0)/dur,0,1),e=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2,q=at(e);
+      head.setAttribute('cx',q.x);head.setAttribute('cy',q.y);
+      trail.forEach((c,i)=>{const z=at(e-(i+1)*.03);c.setAttribute('cx',z.x);c.setAttribute('cy',z.y)});
+      o.onP&&o.onP(e);
+      if(u<1)requestAnimationFrame(f);else{grp.remove();path.remove();res()}
+    })(t0);
+  });
+}
+function lightPath(d,ms,color='var(--pk-req)'){
+  const p=svgEl('path',{class:'b-glow',d,stroke:color},B.gTmp);p.style.opacity=.55;p.style.transition='opacity .4s';
+  setTimeout(()=>{p.style.opacity=0;setTimeout(()=>p.remove(),450)},ms/G.speed);
+}
+function burst(x,y,color,n=10){
+  if(RM)return;
+  for(let i=0;i<n;i++){
+    const c=svgEl('circle',{cx:x,cy:y,r:3+Math.random()*3,fill:color},B.gFx),a=Math.PI*2*i/n+Math.random()*.4,r=26+Math.random()*30;
+    c.animate([{transform:'translate(0,0)',opacity:1},{transform:`translate(${Math.cos(a)*r}px,${Math.sin(a)*r}px)`,opacity:0}],{duration:650,easing:'ease-out'}).onfinish=()=>c.remove();
+  }
+}
+function podXY(id){const p=G.pods.find(p=>p.id===id);return p?slotPos(p.node,p.slot):B.L.svc}
+function bump(id){const e=B.pods[id];if(!e)return;e.classList.add('bump');setTimeout(()=>e.classList.remove('bump'),420)}
+function hot(name){const s=B.stn[name];if(!s)return;const c=s.querySelector('.station-c');c.classList.remove('hot');void c.getBBox();c.classList.add('hot')}
+function ringTimeout(id){const [x,y]=podXY(id);return svgEl('circle',{class:'ring-t',cx:x,cy:y,r:28},B.gFx)}
+function popX(id){const [x,y]=podXY(id);const t=svgEl('text',{class:'pop-x',x,y:y-34},B.gFx);t.textContent='✕';setTimeout(()=>t.remove(),1500)}
+function nodeTop(n){const t=B.L.nodes[n].tile;return [t.x+t.w/2,t.y+10]}
+function ctrlBot(){const c=B.L.ctrl;return [c.x+c.w/2,c.y+c.h]}
+function arc(a,b,lift=-70){return `M${a[0]} ${a[1]} Q${(a[0]+b[0])/2} ${Math.min(a[1],b[1])+lift} ${b[0]} ${b[1]}`}
+async function ctrlFlight(from,to){ // violet packet: node -> control plane -> node (evict / schedule / bind)
+  const c=ctrlBot(),legs=[];
+  if(from)legs.push(arc(nodeTop(from),c,-40));
+  if(to)legs.push(arc(c,nodeTop(to),-40));
+  for(const d of legs){
+    const ghost=svgEl('path',{class:'b-ctl',d},B.gTmp);ghost.style.opacity=.7;
+    await travel(d,650,{color:'var(--pk-ctl)'});ghost.remove();
+  }
+}
+let rzT;
+new ResizeObserver(()=>{
+  clearTimeout(rzT);rzT=setTimeout(()=>{
+    const w=$('#boardCard').clientWidth,want=w&&w<640?'port':'land';
+    if(want!==B.mode&&G&&G.ready){B.pickMode=want;build()}
+  },80);
+}).observe($('#boardCard'));
+
+/* =================== TRACE LINE + PASSPORT =================== */
+const HOPS=[
+ {n:'Client',sub:'curl',ic:'monitor'},
+ {n:'CoreDNS',sub:'→ 10.96.0.12',ic:'book'},
+ {n:'Service',sub:'ClusterIP :80',ic:'hub'},
+ {n:'kube-proxy',sub:'round-robin',ic:'shuffle'},
+ {n:'Pod',sub:'on a worker',ic:'box'},
+ {n:'Reply',sub:'status back',ic:'reply'}];
+const STN_INFO=[
+ {what:'The caller. In a real cluster this is usually another Pod. Here it is curl, and it only knows a name: web.',cmd:'kubectl run tmp --rm -it --image=curlimages/curl -- curl -sv http://web',fail:'A typo or the wrong namespace and DNS cannot resolve the name at all.'},
+ {what:'CoreDNS turns the Service name into the Service\'s ClusterIP. The full name is web.default.svc.cluster.local.',cmd:'kubectl exec tmp -- nslookup web',fail:'NXDOMAIN means no Service with that name exists in the namespace you are in.'},
+ {what:'A Service is a stable virtual IP plus a selector. Nothing listens on that IP. It is only a promise that kube-proxy keeps.',cmd:'kubectl get svc web -o wide',fail:'A selector that matches no Pod leaves the Service with zero endpoints and every request fails.'},
+ {what:'kube-proxy on every node programs iptables (or IPVS) rules. They rewrite the destination from the Service IP to one endpoint\'s Pod IP (DNAT) and rotate through the endpoints.',cmd:'kubectl get endpointslices -l kubernetes.io/service-name=web',fail:'Endpoints keep listing Pods on a dead node until the node controller marks the node NotReady and evicts them.'},
+ {what:'The container does the work and answers with a status code. A Pod being Running only means its process started.',cmd:'kubectl get pods -o wide\nkubectl logs deploy/web --tail=5',fail:'No reply at all: the node is unreachable, the process hangs or readiness is lying.'},
+ {what:'The response travels back along the same connection, so the client believes the Service answered. That is why the source address stays the Service IP.',cmd:"curl -w '%{http_code} %{time_total}s\\n' -s -o /dev/null http://web",fail:'A timeout means nothing came back. A 503 means something answered with an error. They point at different layers.'}];
+const msText=(tr,i)=>!tr?'':[ '0 ms','2 ms','<1 ms','1 ms',tr.ok?tr.podMs+' ms':'no reply',tr.ok?tr.total+' ms total':'504 · 5000 ms'][i];
+function mkTrace(id,pod,ok,jit=0){
+  const podMs=6+((id*7+jit)%9);
+  return {id,pod:pod.name,node:pod.node,nodeName:NODE_NAME[pod.node],ip:pod.ip,ok,podMs,total:Math.round(5.4+podMs)};
+}
+class TraceView{
+  constructor(root,onPick){this.root=root;this.onPick=onPick;this.tr=null;this.p=0;this.sel=-1;
+    root.addEventListener('click',e=>{const b=e.target.closest('.st');if(b&&this.onPick)this.onPick(+b.dataset.i)});}
+  set(tr){
+    this.tr=tr;this.sel=-1;
+    this.root.innerHTML=HOPS.map((h,i)=>{
+      const name=i===4&&tr?tr.pod:h.n,sub=i===4&&tr?tr.nodeName+' :8080':i===5&&tr?(tr.ok?'200 OK':'504 Gateway Timeout'):h.sub;
+      return `<button class="st" data-i="${i}" aria-label="Station ${i+1}: ${esc(name)}. Tap to learn what it does."><div class="nd">${ico(h.ic,'ic a')}${ico('x','ic b')}</div><div class="tx"><span class="nm">${esc(name)}</span><span class="sb">${esc(sub)}</span><span class="ms">${esc(msText(tr,i))}</span></div>${i<5?'<span class="sg"><i></i></span>':''}</button>`}).join('');
+    $$('.nd .b',this.root).forEach(s=>s.style.display='none');
+    this.update(0,true);
+  }
+  update(p,force){
+    this.p=p;const tr=this.tr,els=$$('.st',this.root),bad=tr&&!tr.ok;
+    els.forEach((el,i)=>{
+      const on=!!tr&&p>=i-1e-6;
+      const done=p>=5-1e-6;
+      el.classList.toggle('on',on&&!(bad&&(i===4||i===5)));
+      el.classList.toggle('fail',!!(on&&bad&&(i===4||(i===5&&done))));
+      el.classList.toggle('cur',on&&Math.floor(p+1e-6)===i&&!done);
+      el.classList.toggle('sel',i===this.sel);
+      const failing=bad&&(i===4||i===5);
+      const a=$('.a',el),b=$('.b',el);if(a&&b){a.style.display=(failing&&on)?'none':'';b.style.display=(failing&&on)?'':'none'}
+      const sg=$('.sg',el);if(sg){
+        sg.classList.toggle('dead',!!(bad&&i===4));
+        sg.style.setProperty('--fill',(bad&&i===4?0:clamp(p-i,0,1)*100)+'%');
+      }
+    });
+  }
+  pick(i){this.sel=i;$$('.st',this.root).forEach((el,k)=>el.classList.toggle('sel',k===i))}
+}
+function passHTML(tr,p){
+  const f=Math.floor(p+1e-6),done=p>=5-1e-6;
+  const dst=!tr||f<1?'web':f<3?'10.96.0.12:80':tr.ip+':8080';
+  const via=!tr||f<3?'—':f<4?'kube-proxy':tr.nodeName;
+  const state=!tr?'—':done?(tr.ok?'200 OK':'timeout 504'):'in transit';
+  const hot=tr&&f===3;
+  return `<h4><span>Packet passport</span><span>${tr?'#'+tr.id:''}</span></h4><dl>
+   <dt>src</dt><dd>10.244.0.5</dd>
+   <dt>dst</dt><dd class="${hot?'hot':''}">${dst}</dd>
+   <dt>via</dt><dd>${via}</dd>
+   <dt>ttl</dt><dd>${tr?64-f:'—'}</dd>
+   <dt>state</dt><dd class="${done?(tr.ok?'ok':'bad'):''}">${state}</dd></dl>
+   ${hot?'<div style="margin-top:8px;color:var(--gold)">DNAT: destination rewritten</div>':''}`;
+}
+function setPass(el,tr,p){
+  const f=Math.floor(p+1e-6),key=(tr?tr.id:'x')+':'+f+':'+(p>=5-1e-6?'d':'');
+  if(el._k===key)return;el._k=key;el.innerHTML=passHTML(tr,p);
+}
+
+/* =================== GAME STATE =================== */
+const HASH=['4glq','x7m2','k9d3','p2wz','r8vn','t5hc','b3yf','m6js','c1qe','z4ud'];
+const G={ready:false,speed:1,step:false,chain:Promise.resolve(),traces:[],
+  endpoints(){return this.pods.filter(p=>p.phase==='Running')}};
+const TV=new TraceView($('#tl'),i=>stationClick(i));
+function freshState(){
+  Object.assign(G,{
+    nodes:{w1:{hb:true,cordoned:false},w2:{hb:true,cordoned:false}},
+    pods:[],desired:3,rr:0,seq:0,hashN:0,hearts:3,heartsLost:0,hints:0,hl:{},combo:1,q:0,
+    f:{pods:false,curls:0,scaled:false,sawFail:false,diag:false,drained:false},
+    recent:[],sent:0,okStreak:0,traces:[],xpEarned:0,calls:0,callsOk:0,over:false,done:false,incident:false,stepUsed:false
+  });
+  const add=(node,slot,ip)=>G.pods.push({id:'p'+(G.seq++),name:'web-'+HASH[G.hashN++],node,slot,ip,phase:'Running'});
+  add('w1',0,'10.244.1.7');add('w1',1,'10.244.1.8');add('w2',0,'10.244.2.4');
+}
+function newPod(node){
+  const used=G.pods.filter(p=>p.node===node).map(p=>p.slot);let slot=0;while(used.includes(slot))slot++;
+  const ip='10.244.'+(node==='w1'?1:2)+'.'+(9+G.seq);
+  const p={id:'p'+(G.seq++),name:'web-'+HASH[G.hashN++%HASH.length],node,slot,ip,phase:'Pending'};
+  G.pods.push(p);return p;
+}
+function pickNode(){
+  const c=['w1','w2'].filter(n=>G.nodes[n].hb&&!G.nodes[n].cordoned&&G.pods.filter(p=>p.node===n).length<4);
+  c.sort((a,b)=>G.pods.filter(p=>p.node===a).length-G.pods.filter(p=>p.node===b).length);
+  return c[0]||null;
+}
+
+/* =================== QUEST =================== */
+const STEPS=[
+ {k:'Look around',xp:20,say:'Roll call. List the Pods to see who is on shift and which worker they live on.',hints:['Use a read-only command that lists Pods. Add -o wide to see the node column.','Play the card kubectl get pods -o wide.'],card:'pods',praise:'Three Pods on two workers. Notice that all of them say Running.'},
+ {k:'Call it',xp:15,say:'Send a request with <code>curl http://web</code>. Then send a second one, but call which Pod answers before it flies.',hints:['curl sends one request through the Service. Watch which Pod it lands on, then do it again.','Play the curl card twice. Before the second one, tap a Pod on the board.'],card:'curl',praise:'Round-robin in action: the Service hands requests to its endpoints in turn.'},
+ {k:'Scale out',xp:30,say:'Traffic is growing. Scale the web Deployment to <code>4</code> replicas and watch the scheduler place the new Pod.',hints:['kubectl scale changes the desired replica count of a Deployment.','kubectl scale deployment web --replicas=4'],card:'scale',praise:'The scheduler put the new Pod on the least busy worker.'},
+ {k:'Incident',xp:25,say:'Pager! Customers see random timeouts. Send requests until one fails, then read the trace line to see where it died.',hints:['Keep sending requests. Not every Pod is affected, so a few may succeed first.','Play the curl card until a train stops with a red cross at a Pod.'],card:'curl',praise:'The trace shows it: the packet reached the Pod and nothing came back.'},
+ {k:'Diagnose',xp:30,say:'Every Pod still says Running, yet requests die. Check the nodes. Who stopped reporting?',hints:['Pods are fine on paper. Look one level up at the machines they run on.','kubectl get nodes'],card:'nodes',praise:'worker-01 is NotReady. Its Pods look Running only because nobody has updated them yet.'},
+ {k:'Evacuate',xp:50,say:'Drain <code>worker-01</code> so its Pods move to a healthy node. Choose the right node.',hints:['drain stops new Pods landing on a node and evicts the ones already there.','kubectl drain worker-01'],card:'drain',praise:'Pods rescheduled onto worker-02 and the Service updated its endpoints.'},
+ {k:'Prove it',xp:30,say:'Send three requests in a row. All three must come back 200.',hints:['A fix is only a fix when traffic proves it.','Play the curl card three times.'],card:'curl',praise:''}];
+const CARDS=[
+ {id:'pods',cmd:'kubectl get pods -o wide',t:'rd',d:'Pods and where they run'},
+ {id:'curl',cmd:'curl http://web',t:'rd',d:'Send one request'},
+ {id:'nodes',cmd:'kubectl get nodes',t:'rd',d:'Node health'},
+ {id:'ep',cmd:'kubectl get endpoints web',t:'rd',d:'Where the Service sends traffic'},
+ {id:'desc',cmd:'kubectl describe node worker-01',t:'rd',d:'Why a node is unhappy'},
+ {id:'scale',cmd:'kubectl scale deployment web --replicas=4',t:'wr',d:'Run four copies'},
+ {id:'drain',cmd:'kubectl drain worker-01',t:'wr',d:'Evict Pods, stop scheduling'},
+ {id:'drain2',cmd:'kubectl drain worker-02',t:'wr',d:'Evict Pods from worker-02'}];
+const COND=[()=>G.f.pods,()=>G.f.curls>=2,()=>G.f.scaled,()=>G.f.sawFail||G.f.drained,()=>G.f.diag||G.f.drained,()=>G.f.drained,()=>G.okStreak>=3];
+const log=(t,c='o')=>{const d=document.createElement('div');d.className=c;d.textContent=t;const L=$('#log');L.appendChild(d);L.scrollTop=L.scrollHeight};
+const pad=(s,n)=>String(s).padEnd(n);
+
+function renderCards(){
+  $('#cards').innerHTML=CARDS.map(c=>`<button class="cc ${c.t} ${G.glow===c.id?'glow':''}" data-card="${c.id}"><span class="k">${ico(c.t==='rd'?'eye':'zap','ic')}${c.t==='rd'?'reads':'changes the cluster'}</span><code>${esc(c.cmd)}</code><small>${esc(c.d)}</small></button>`).join('');
+}
+function renderHud(){
+  $('#hearts').innerHTML=[0,1,2].map(i=>`<svg viewBox="0 0 24 24" class="${i>=G.hearts?'lost':''}" aria-label="${i<G.hearts?'budget left':'budget spent'}"><use href="#i-heart"/></svg>`).join('');
+  const r=G.recent,a=r.length?Math.round(r.filter(Boolean).length/r.length*100):100;
+  $('#sloN').textContent=a+'%';$('#slo').classList.toggle('low',a<70);$('#slo .bar').style.setProperty('--w',a+'%');
+  $('#slo .bar i').style.setProperty('--w',a+'%');
+  $('#combo').textContent='×'+G.combo;$('#sent').textContent=G.sent+(G.sent===1?' request':' requests');
+  $('#pips').innerHTML=STEPS.map((_,i)=>`<i class="${i<G.q?'on':i===G.q?'cur':''}"></i>`).join('');
+}
+function setSay(html,coach){
+  const s=STEPS[Math.min(G.q,STEPS.length-1)];
+  $('#say').innerHTML=html;$('#stepK').textContent=G.q>=STEPS.length?'Shift complete':'Objective '+(G.q+1)+' of '+STEPS.length+' · '+s.k;
+  const k=$('#skip');k.classList.remove('talk');void k.offsetWidth;k.classList.add('talk');
+}
+function showObjective(praise){
+  if(G.q>=STEPS.length)return;
+  G.glow=null;renderCards();renderHud();
+  setSay((praise?'<b>'+praise+'</b> ':'')+STEPS[G.q].say);
+}
+function award(base){
+  const bonus=(G.combo-1)*5;G.xpEarned+=base+bonus;addXP(base+bonus,$('#say'));G.combo=Math.min(5,G.combo+1);
+}
+async function advance(){
+  while(G.q<STEPS.length&&COND[G.q]()){
+    const s=STEPS[G.q];award(s.xp);sfx('ok');G.q++;
+    if(G.q===3)setTimeout(incident,1400);
+    if(G.q<STEPS.length)showObjective(s.praise);
+  }
+  if(G.q>=STEPS.length&&!G.done)win();
+  renderHud();
+}
+function hint(){
+  if(G.q>=STEPS.length||G.over)return;
+  const s=STEPS[G.q],l=G.hl[G.q]||0,txt=s.hints[Math.min(l,s.hints.length-1)];
+  G.hl[G.q]=l+1;G.hints++;G.combo=1;P.xp=Math.max(0,P.xp-5);renderMe();
+  if(l>=s.hints.length-1){G.glow=s.card;renderCards()}
+  setSay('<b>Hint:</b> '+esc(txt).replace(/(kubectl [^<]*)$/,'<code>$1</code>'));renderHud();
+}
+function loseHeart(why){
+  G.hearts--;G.heartsLost++;G.combo=1;sfx('bad');
+  renderHud();const h=$$('#hearts svg')[G.hearts];if(h){h.classList.add('hit')}
+  $('#flash').classList.remove('on');void $('#flash').offsetWidth;$('#flash').classList.add('on');
+  log('✕ '+why,'e');
+  if(G.hearts<=0)lose();
+}
+async function incident(){
+  if(G.incident||G.over)return;G.incident=true;
+  G.nodes.w1.hb=false;G.rr=0;syncAll(true);
+  $('#flash').classList.add('on');setTimeout(()=>$('#flash').classList.remove('on'),1300);sfx('alarm');
+  const el=document.createElement('div');el.className='pager';el.setAttribute('role','alert');
+  el.innerHTML=`${ico('bell')}<div><b>Pager: web availability dropping</b><span>Customers report random timeouts. Something just changed on the board.</span></div>`;
+  el.title='Click to dismiss';el.addEventListener('click',()=>el.remove());$('#boardOverlay').appendChild(el);setTimeout(()=>el.remove(),6000);
+  log('⚠ ALERT  web availability below SLO','w');
+}
+
+/* =================== REQUEST FLOW =================== */
+const setP=p=>{TV.update(p);setPass($('#pass'),TV.tr,p)};
+const cap=(html,bad)=>{const c=$('#cap');c.innerHTML=html;c.classList.toggle('bad',!!bad)};
+function stationClick(i){
+  TV.pick(i);const h=HOPS[i],I=STN_INFO[i];
+  cap(`<b>${esc(h.n)}.</b> ${esc(I.what)} <span style="color:var(--faint)">Try it yourself:</span> <code class="mono" style="color:var(--k8s)">${esc(I.cmd.split('\n')[0])}</code>`);
+  grant('tracer');
+}
+function ask(q){
+  return new Promise(res=>{
+    const el=document.createElement('div');el.className='call';el.setAttribute('role','group');
+    el.innerHTML=`<b>${esc(q.title)}</b><p>${esc(q.sub)}</p><div class="opts">${q.opts.map(o=>`<button data-id="${o.id}">${esc(o.label)}</button>`).join('')}</div>`;
+    $('#boardOverlay').appendChild(el);sfx('pop');
+    const done=id=>{el.remove();B.svg.classList.remove('pick-mode');B.onPod=podInfo;res(id)};
+    el.addEventListener('click',e=>{const b=e.target.closest('button');if(b)done(b.dataset.id)});
+    if(q.pods){B.svg.classList.add('pick-mode');B.onPod=id=>done(id)}
+    $('button',el).focus();
+  });
+}
+function reveal(good,text){
+  const r=document.createElement('div');r.className='rev '+(good?'good':'bad');r.textContent=text;
+  $('#boardOverlay').appendChild(r);setTimeout(()=>r.remove(),2800);
+}
+async function sendReq(){
+  const eps=G.endpoints();
+  if(!eps.length){log('curl: (7) Failed to connect to web port 80: no endpoints','e');G.recent.push(false);G.okStreak=0;renderHud();return {ok:false}}
+  const pod=eps[G.rr%eps.length];G.rr++;
+  const dead=!G.nodes[pod.node].hb,id=G.sent+1;
+  const tr=mkTrace(id,pod,!dead,G.traces.length);
+  G.sent++;G.traces.push(tr);P.daily.req++;
+  TV.set(tr);setP(0);$('#reqTxt').innerHTML=`Request #${id} · <b>GET http://web</b>`;
+  cap('<b>curl</b> builds the request. It only knows a name.');renderHud();drawEndpoints();renderHist();
+  await gate();
+  hot('client');sfx('hop',0);
+  await travel(B.trunk[0],700,{onP:e=>setP(e)});
+  hot('dns');setP(1);sfx('hop',1);cap('<b>CoreDNS</b> answers: <span class="mono">web</span> is <span class="mono">10.96.0.12</span>, the Service\'s virtual IP.');
+  await gate();
+  await travel(B.trunk[1],650,{onP:e=>setP(1+e)});
+  hot('svc');setP(2);sfx('hop',2);cap('<b>Service web</b> is only an address. Nothing listens here, kube-proxy is about to act.');
+  await gate();
+  await sleep(240/G.speed);setP(3);sfx('hop',3);hot('svc');
+  cap(`<b>kube-proxy</b> picks endpoint #${(id-1)%Math.max(1,eps.length)+1} of ${eps.length}: <b>${pod.name}</b>, and rewrites the destination to <span class="mono">${pod.ip}:8080</span>.`);
+  await gate();
+  const d=B.route[pod.node][pod.slot];lightPath(d,1700);
+  await travel(d,1100,{onP:e=>setP(3+e)});
+  setP(4);sfx('hop',4);
+  if(!dead){
+    bump(pod.id);cap(`<b>${pod.name}</b> on ${tr.nodeName} handled it in <b>${tr.podMs} ms</b>.`);
+    await gate();await sleep(260/G.speed);
+    await travel(d,700,{rev:true,color:'var(--pk-ok)',onP:e=>setP(4+e*.5)});
+    await travel(B.trunk[1],420,{rev:true,color:'var(--pk-ok)',onP:e=>setP(4.5+e*.25)});
+    await travel(B.trunk[0],520,{rev:true,color:'var(--pk-ok)',onP:e=>setP(4.75+e*.25)});
+    setP(5);sfx('ok');burst(B.L.client[0],B.L.client[1],'var(--pk-ok)');
+    cap(`<b>200 OK</b> in ${tr.total} ms. The reply retraces the rails, and the client never learns which Pod answered.`);
+    log(`HTTP/1.1 200 OK  ·  served by ${pod.name} (${tr.nodeName})  ·  ${tr.total} ms`,'g');
+    G.recent.push(true);G.okStreak++;
+  }else{
+    const ring=ringTimeout(pod.id);sfx('bad');
+    cap(`<b>${tr.nodeName} has stopped answering.</b> The packet arrived and nothing came back. kube-proxy still lists this Pod because the node controller has not caught up.`,true);
+    await gate();await sleep(1500/G.speed);
+    ring.remove();popX(pod.id);burst(...podXY(pod.id),'var(--pk-bad)');setP(5);
+    cap(`<b>504 after 5000 ms.</b> The train died at <b>${pod.name}</b> on ${tr.nodeName}. A red cross at the Pod station means the request reached the Pod and no reply came back.`,true);
+    log(`curl: (28) Operation timed out after 5000 ms  ·  last hop ${pod.name} (${tr.nodeName})`,'e');
+    G.recent.push(false);G.okStreak=0;G.f.sawFail=true;
+  }
+  G.recent=G.recent.slice(-8);renderHud();renderHist();
+  return tr;
+}
+function renderHist(){
+  $('#hist').innerHTML='<span class="lbl">Trains so far</span>'+G.traces.slice(-14).map(t=>`<button class="${t.ok?'':'bad'} ${TV.tr===t?'sel':''}" data-t="${t.id}" aria-label="Replay request ${t.id}, ${t.ok?'succeeded':'timed out'}">${t.id}</button>`).join('');
+}
+$('#hist').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const t=G.traces.find(t=>t.id===+b.dataset.t);if(!t)return;
+  TV.set(t);setP(5);$('#reqTxt').innerHTML=`Request #${t.id} · replay`;
+  cap(t.ok?`<b>${t.pod}</b> on ${t.nodeName} answered 200 in ${t.total} ms.`:`<b>Timed out</b> at ${t.pod} on ${t.nodeName}.`,!t.ok);renderHist();
+});
+function podInfo(id){
+  const p=G.pods.find(p=>p.id===id);if(!p)return;
+  const dead=!G.nodes[p.node].hb;
+  log(`pod/${p.name}  node=${NODE_NAME[p.node]}  ip=${p.ip}  ${p.phase==='Pending'?'Pending':dead?'Running (node not reporting)':'Running'}`,dead?'w':'m');
+}
+B.onPod=podInfo;
+
+/* =================== COMMANDS =================== */
+async function spawn(node){
+  const p=newPod(node);syncAll(true);await ctrlFlight(null,node);await sleep(260/G.speed);
+  p.phase='Running';syncAll(false);bump(p.id);burst(...podXY(p.id),'var(--pk-ok)',8);sfx('pop');return p;
+}
+async function scaleTo(n){
+  const cur=G.pods.length;G.desired=n;
+  if(n>cur){
+    log(`deployment.apps/web scaled to ${n}`,'o');
+    for(let i=cur;i<n;i++){const node=pickNode();if(!node){log('Pending: 0/2 nodes are available','w');break}
+      log(`scheduler: web → ${NODE_NAME[node]}`,'m');await spawn(node)}
+  }else if(n<cur){
+    log(`deployment.apps/web scaled to ${n}`,'o');
+    while(G.pods.length>n){G.pods.pop();syncAll(true);await sleep(300/G.speed)}
+  }else log(`deployment.apps/web already has ${n} replicas`,'m');
+}
+async function drain(n){
+  const nn=NODE_NAME[n];G.nodes[n].cordoned=true;syncAll(true);
+  log(`node/${nn} cordoned`,'o');
+  const victims=G.pods.filter(p=>p.node===n);
+  for(const v of victims){
+    log(`evicting pod ${v.name}`,'m');
+    G.pods=G.pods.filter(p=>p!==v);syncAll(true);
+    const target=pickNode();await sleep(200/G.speed);
+    if(target){await ctrlFlight(n,target);const p=newPod(target);syncAll(true);await sleep(260/G.speed);p.phase='Running';syncAll(false);log(`pod/${v.name} evicted → ${p.name} on ${NODE_NAME[target]}`,'o')}
+    else log(`pod/${v.name} evicted, no node can take it`,'w');
+  }
+  log(`node/${nn} drained`,'g');burst(...nodeTop(n),'var(--pk-ctl)',14);
+  G.f.drained=true;grant('fire');
+}
+const NODE_BY={'worker-01':'w1','worker-02':'w2'};
+async function exec(raw){
+  const s=raw.trim().replace(/\s+/g,' ');if(!s)return;
+  log('$ '+s,'c');
+  if(G.over||G.done){log('The shift is over. Use the buttons to continue.','m');return}
+  const t=s.split(' ');
+  if(s==='help'){log('curl http://web\nkubectl get pods|nodes|svc|endpoints [-o wide]\nkubectl describe node <name>\nkubectl scale deployment web --replicas=N\nkubectl drain|cordon <node>\nkubectl delete pod <name>\nhint · clear','m');return}
+  if(s==='hint'){hint();return}
+  if(s==='clear'){$('#log').innerHTML='';return}
+  if(t[0]==='curl'){
+    const url=t.filter(x=>!x.startsWith('-')&&x!=='curl')[0]||'';
+    if(!/^(https?:\/\/)?web(:80)?(\/.*)?$/.test(url)){log(`curl: (6) Could not resolve host: ${url.replace(/^https?:\/\//,'')||'(none)'}\nTry: curl http://web`,'e');return}
+    let call=null;const eps=G.endpoints();
+    if(G.q===1&&G.f.curls===1&&eps.length){
+      const next=eps[G.rr%eps.length];
+      const pid=await ask({title:'Call it: which Pod answers next?',sub:'Tap a Pod on the board or pick a name. A correct call earns +25 XP.',opts:eps.map(p=>({id:p.id,label:p.name})),pods:true});
+      call={pid,next};G.calls++;
+    }
+    const tr=await sendReq();G.f.curls++;
+    if(call){
+      const good=call.pid===call.next.id;
+      if(good){G.callsOk++;P.daily.pred++;addXP(25,$('#say'));grant('oracle');reveal(true,'Called it! +25 XP');sfx('ok')}
+      else reveal(false,'It went to '+tr.pod+'. Requests rotate in order.');
+    }
+    if(G.q===1&&G.f.curls===1)setSay('It landed on <b>'+tr.pod+'</b>. Send another one, and call the Pod before it flies.');
+    await advance();return;
+  }
+  if(t[0]!=='kubectl'){log(`${t[0]}: command not found. Type help.`,'e');return}
+  const a=t.slice(1),verb=a[0],kind=(a[1]||'').replace(/s$/,'');
+  if(verb==='get'){
+    if(['pod','po'].includes(kind)){
+      const wide=a.includes('wide');
+      log(pad('NAME',10)+pad('READY',6)+pad('STATUS',9)+(wide?'NODE':''),'m');
+      G.pods.forEach(p=>log(pad(p.name,10)+pad('1/1',6)+pad(p.phase==='Pending'?'Pending':'Running',9)+(wide?NODE_NAME[p.node]:''),'o'));
+      if(!G.f.pods){G.f.pods=true}
+      if(G.incident&&G.pods.some(p=>!G.nodes[p.node].hb))log('Every Pod says Running. Status lags behind reality.','w');
+      await advance();return;
+    }
+    if(['node','no'].includes(kind)){
+      log(pad('NAME',11)+pad('STATUS',10)+'AGE','m');
+      log(pad('control',11)+pad('Ready',10)+'41d','o');
+      ['w1','w2'].forEach(n=>log(pad(NODE_NAME[n],11)+pad(G.nodes[n].hb?'Ready':'NotReady',10)+'41d',G.nodes[n].hb?'o':'e'));
+      if(G.incident)G.f.diag=true;
+      await advance();return;
+    }
+    if(['svc','service'].includes(kind)){log(pad('NAME',6)+pad('TYPE',11)+pad('CLUSTER-IP',12)+'PORT','m');log(pad('web',6)+pad('ClusterIP',11)+pad('10.96.0.12',12)+'80/TCP','o');return}
+    if(['endpoint','ep','endpointslice'].includes(kind)){
+      log('web endpoints (kube-proxy rotates through these):','m');
+      G.endpoints().forEach(p=>log(`  ${p.ip}:8080  ${NODE_NAME[p.node]}`,G.nodes[p.node].hb?'o':'w'));
+      if(G.incident&&G.pods.some(p=>!G.nodes[p.node].hb))log('Dead Pods are still listed. That is why only some requests fail.','w');
+      return;
+    }
+    if(['deploy','deployment'].includes(kind)){log(pad('NAME',6)+pad('READY',8)+'UP-TO-DATE','m');log(pad('web',6)+pad(G.pods.length+'/'+G.desired,8)+G.pods.length,'o');return}
+  }
+  if(verb==='describe'&&kind==='node'){
+    const n=NODE_BY[a[2]];if(!n){log(`Error: node "${a[2]||''}" not found. Try worker-01.`,'e');return}
+    const N=G.nodes[n];
+    log(`Name:     ${NODE_NAME[n]}\nReady:    ${N.hb?'True':'Unknown'}\n`+(N.hb?'Message:  kubelet is posting ready status':'Reason:   NodeStatusUnknown\nMessage:  Kubelet stopped posting status\nTaints:   node.kubernetes.io/unreachable')+`\nPods:     ${G.pods.filter(p=>p.node===n).length}`,N.hb?'o':'w');
+    if(!N.hb){G.f.diag=true}
+    await advance();return;
+  }
+  if(verb==='scale'){
+    const m=s.match(/--replicas[= ](\d+)/);if(!m){log('error: --replicas=N is required','e');return}
+    const n=+m[1];
+    if(n===0){loseHeart('Scaling web to 0 is an outage you caused. Refused. −1 error budget.');return}
+    if(n>4){log('The prototype cluster has room for 4 web replicas.','w');return}
+    await scaleTo(n);if(n===4)G.f.scaled=true;await advance();return;
+  }
+  if(verb==='cordon'||verb==='drain'){
+    const n=NODE_BY[a[1]];if(!n){log(`error: node "${a[1]||''}" not found. Try worker-01.`,'e');return}
+    if(!G.incident){log(`${NODE_NAME[n]} is healthy. Draining a healthy node is how outages start. Nothing to do yet.`,'w');return}
+    if(n==='w2'){loseHeart(`Refused: ${NODE_NAME[n]} is your only healthy node. Draining it leaves web with 0 working Pods. −1 error budget.`);return}
+    if(verb==='cordon'){G.nodes[n].cordoned=true;syncAll(true);log(`node/${NODE_NAME[n]} cordoned`,'o');log('Cordon only blocks new Pods. The ones already there keep receiving traffic. Try drain.','w');return}
+    await drain(n);await advance();return;
+  }
+  if(verb==='delete'&&kind==='pod'){
+    const p=G.pods.find(p=>p.name===a[2]);if(!p){log(`Error: pod "${a[2]||''}" not found`,'e');return}
+    if(!G.nodes[p.node].hb){log(`pod "${p.name}" deleted, but it is stuck Terminating: the kubelet on ${NODE_NAME[p.node]} cannot confirm. Drain the node instead.`,'w');return}
+    G.pods=G.pods.filter(x=>x!==p);syncAll(true);log(`pod "${p.name}" deleted`,'o');
+    const node=pickNode();if(node){log('ReplicaSet: creating a replacement','m');await spawn(node)}return;
+  }
+  log(`error: unknown command "${s}". The prototype understands the cards on the right. Type help.`,'e');
+}
+const run=raw=>{G.chain=G.chain.then(()=>exec(raw)).catch(e=>console.error(e))};
+
+/* =================== WIN / LOSE =================== */
+function win(){
+  G.done=true;const st=1+(G.hints===0?1:0)+(G.heartsLost===0?1:0);
+  const bonus=st*25;
+  setTimeout(()=>{
+    const before=P.done['living-cluster']||0;P.done['living-cluster']=Math.max(before,st);
+    addXP(bonus);if(G.heartsLost===0){grant('flawless');P.daily.flaw=1}if(st===3)grant('stars');
+    sfx('win');confetti(90);
+    const crit=[['Fix the outage',true],['No hints used',G.hints===0],['Full error budget',G.heartsLost===0]];
+    modal(`<h2>Shift complete</h2><p class="sub">worker-01 is out of the rotation and traffic is flowing again.</p>
+     <div class="bigstars" aria-label="${st} of 3 stars">${[0,1,2].map(i=>`<svg viewBox="0 0 24 24" class="${i<st?'on':''}" style="--d:${.25+i*.25}s"><use href="#i-star"/></svg>`).join('')}</div>
+     <div class="crit">${crit.map(c=>`<div class="${c[1]?'ok':'x'}">${ico(c[1]?'check':'x')}${c[0]}</div>`).join('')}</div>
+     <div class="xps"><span class="tag gold">+${G.xpEarned+bonus} XP this shift</span><span class="tag ok">${G.callsOk} of ${G.calls} calls correct</span><span class="tag k8s">${G.sent} requests traced</span></div>
+     <div class="learned"><b>What you just learned</b><ul style="margin:0;padding:0"><li>A Service rotates requests across its endpoints.</li><li>A Pod can say Running while its node is gone.</li><li>Drain moves workloads. Cordon only stops new ones.</li></ul></div>
+     <div class="macts"><button class="btn go lg" data-close="camp">Next stop: Scale-out Sprint</button><button class="btn" data-close="trace">${ico('route')}Review traces</button><button class="btn ghost" data-close="again">${ico('replay')}Replay</button></div>`);
+  },900);
+}
+function lose(){
+  G.over=true;sfx('bad');
+  setTimeout(()=>modal(`<h2>Error budget spent</h2><p class="sub">Three costly moves in one shift. Real teams hold a postmortem for this. Here, you get another go.</p>
+   <div class="learned" style="margin-top:18px"><b>Postmortem</b><ul style="margin:0;padding:0"><li>Never drain or scale away your only healthy capacity.</li><li>Read the trace line first: it showed exactly which node was dark.</li></ul></div>
+   <div class="macts"><button class="btn go lg" data-close="again">${ico('replay')}Try the shift again</button><button class="btn ghost" data-close="camp">Back to the map</button></div>`),700);
+}
+document.addEventListener('click',e=>{
+  const c=e.target.closest('[data-close]');if(!c)return;const k=c.dataset.close;closeModal();sfx('click');
+  if(k==='camp')show('campaign');else if(k==='trace')show('trace');else if(k==='again')resetGame();
+});
+
+function resetGame(){
+  freshState();G.speed=+($('[data-spd][aria-pressed="true"]')||{dataset:{spd:1}}).dataset.spd;
+  G.step=$('#stepMode').getAttribute('aria-pressed')==='true';
+  const w=$('#boardCard').clientWidth;B.pickMode=w&&w<640?'port':'land';
+  closeModal();$('#boardOverlay').innerHTML='';$('#nextHop').hidden=true;gateRes=null;
+  build();G.ready=true;TV.set(null);setPass($('#pass'),null,0);
+  $('#reqTxt').innerHTML='No request yet. Send one with the <b>curl</b> card.';
+  cap('Every request you send leaves a trail here, station by station. Tap a station to learn what it does.');
+  $('#log').innerHTML='';renderHist();
+  log('night-shift ~ prod  ·  3 Pods, 2 workers','m');log('Type a command or tap a card. help lists them.','m');
+  renderCards();renderHud();showObjective();
+}
+$('#cliForm').addEventListener('submit',e=>{e.preventDefault();const i=$('#cli');const v=i.value;i.value='';run(v)});
+$('#cards').addEventListener('click',e=>{const b=e.target.closest('[data-card]');if(!b)return;sfx('click');run(CARDS.find(c=>c.id===b.dataset.card).cmd)});
+$('#hintBtn').addEventListener('click',()=>{sfx('click');hint()});
+$$('[data-spd]').forEach(b=>b.addEventListener('click',()=>{$$('[data-spd]').forEach(x=>x.setAttribute('aria-pressed',x===b));G.speed=+b.dataset.spd}));
+$('#stepMode').addEventListener('click',e=>{
+  const b=e.currentTarget,on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);G.step=on;
+  if(on)grant('step');if(!on&&gateRes)gateRes();
+});
+
+/* =================== ARCHITECTURE: DATA =================== */
+const AR={W:1190,H:680};
+const ND={1:{x:780,y:20,name:'worker-01'},2:{x:780,y:345,name:'worker-02'}};
+const R4=(x,y,w,h)=>({x,y,w,h});
+const CR={kubectl:R4(30,60,170,92),user:R4(30,576,170,64),lb:R4(30,440,170,76),api:R4(375,170,210,92),etcd:R4(385,330,190,84),sched:R4(256,56,160,76),cm:R4(534,56,160,76)};
+[1,2].forEach(n=>{const {x,y}=ND[n];CR['kubelet'+n]=R4(x+15,y+64,125,52);CR['kproxy'+n]=R4(x+170,y+64,125,52);CR['runtime'+n]=R4(x+15,y+148,125,52);CR['cni'+n]=R4(x+170,y+148,125,52);CR['tray'+n]=R4(x+15,y+226,280,76)});
+const POD_X=[842,935,1028];
+const apodXY=(n,s)=>[POD_X[s],ND[n].y+254];
+const A=(c,s,o=0)=>{const r=CR[c];return s==='r'?[r.x+r.w,r.y+r.h/2+o]:s==='l'?[r.x,r.y+r.h/2+o]:s==='t'?[r.x+r.w/2+o,r.y]:[r.x+r.w/2+o,r.y+r.h]};
+const COMP={
+ kubectl:{t:'kubectl',n:'kubectl',sub:'your laptop',ic:'monitor',g:'ext'},
+ user:{t:'user',n:'Internet user',sub:'browser',ic:'globe',g:'ext'},
+ lb:{t:'lb',n:'Load balancer',sub:'cloud · public IP',ic:'lb',g:'ext'},
+ api:{t:'api',n:'kube-apiserver',sub:':6443 HTTPS',ic:'hub',g:'cp'},
+ etcd:{t:'etcd',n:'etcd',sub:':2379 database',ic:'db',g:'cp'},
+ sched:{t:'sched',n:'Scheduler',sub:':10259',ic:'cal',g:'cp'},
+ cm:{t:'cm',n:'Controller Mgr',sub:':10257',ic:'loop',g:'cp'}};
+[1,2].forEach(n=>{
+ COMP['kubelet'+n]={t:'kubelet',n:'kubelet',sub:':10250',ic:'pulse',g:'wk',node:n};
+ COMP['kproxy'+n]={t:'kproxy',n:'kube-proxy',sub:'iptables rules',ic:'shuffle',g:'wk',node:n};
+ COMP['runtime'+n]={t:'runtime',n:'containerd',sub:'CRI runtime',ic:'box',g:'wk',node:n};
+ COMP['cni'+n]={t:'cni',n:'CNI plugin',sub:'pod network',ic:'net',g:'wk',node:n}});
+/* edges: path runs from the first-named end to the second-named end */
+const EDG={};
+function addE(id,from,to,pts,g,lab){EDG[id]={id,from,to,pts,g,lab}}
+{
+ const ka=A('kubectl','r',15),ay=A('api','l',20);
+ addE('kc_api','kubectl','api',[ka,[220,ka[1]],[220,ay[1]],ay],'c','HTTPS :6443');
+ addE('api_etcd','api','etcd',[A('api','b'),A('etcd','t')],'c','gRPC :2379');
+ const sl=A('api','l',-20),sb=A('sched','b');addE('api_sched','api','sched',[sl,[sb[0],sl[1]],sb],'c');
+ const cr=A('api','r',-30),cb=A('cm','b');addE('api_cm','api','cm',[cr,[cb[0],cr[1]],cb],'c');
+ const tx={kp1:722,kl1:734,kl2:746,kp2:758},oy={kp1:-12,kl1:6,kl2:22,kp2:38};
+ [1,2].forEach(n=>{
+  const nd=ND[n],kl=A('kubelet'+n,'l'),kp=A('kproxy'+n,'t'),cn=n;
+  const s1=A('api','r',oy['kl'+n]);addE('api_kl'+n,'api','kubelet'+n,[s1,[tx['kl'+n],s1[1]],[tx['kl'+n],kl[1]],kl],'c',n===1?'kubelet :10250':null);
+  const s2=A('api','r',oy['kp'+n]);addE('api_kp'+n,'api','kproxy'+n,[s2,[tx['kp'+n],s2[1]],[tx['kp'+n],nd.y+44],[kp[0],nd.y+44],kp],'c');
+  addE('kl_rt'+n,'kubelet'+n,'runtime'+n,[A('kubelet'+n,'b'),A('runtime'+n,'t')],'c','CRI');
+  addE('rt_cni'+n,'runtime'+n,'cni'+n,[A('runtime'+n,'r'),A('cni'+n,'l')],'n');
+  addE('kp_cni'+n,'kproxy'+n,'cni'+n,[A('kproxy'+n,'b',25),A('cni'+n,'t',25)],'n');
+  for(let s=0;s<3;s++){
+   const rb=A('runtime'+n,'b'),cb2=A('cni'+n,'b',-22),px=POD_X[s];
+   addE(`rp${n}_${s}`,'runtime'+n,'tray'+n,[rb,[rb[0],nd.y+211],[px,nd.y+211],[px,nd.y+232]],'c');
+   addE(`cp${n}_${s}`,'cni'+n,'tray'+n,[cb2,[cb2[0],nd.y+219],[px+8,nd.y+219],[px+8,nd.y+232]],'n');
+  }
+ });
+ const o1=A('cni1','r'),o2=A('cni2','r');addE('cni_ovl','cni1','cni2',[o1,[1115,o1[1]],[1115,o2[1]],o2],'n','VXLAN UDP :8472');
+ const lbr=A('lb','r'),kp2=A('kproxy2','b',-27);
+ addE('lb_kp2','lb','kproxy2',[lbr,[kp2[0],lbr[1]],kp2],'n','NodePort :30080');
+ addE('user_lb','user','lb',[A('user','t'),A('lb','b')],'n','HTTPS :443');
+}
+const KINDS=[['req','Request (kubectl, controllers)'],['write','Write to etcd'],['watch','Watch event pushed to a component'],['resp','Response'],['data','Packet on the pod network'],['health','Heartbeat']];
+const INTERNALS={
+ kubectl:['Parse the command and flags','Read ~/.kube/config: cluster, user, context','Build the REST request: verb, path, body','Send over HTTPS with client certificate or token','Print the response'],
+ api:[['Authentication','Who are you? Client certificate, bearer token or OIDC.'],['Authorization (RBAC)','May this user create Deployments in this namespace?'],['Mutating admission','Defaults and webhooks may change the object, for example inject a sidecar.'],['Schema validation','Is the object well formed for this API version?'],['Validating admission','Policy checks such as quotas and Pod Security. They can only accept or reject.'],['Persist to etcd','Write the object. Only the API server talks to etcd.']],
+ etcd:[['Leader receives the write','Clients only write through the leader.'],['Replicate with Raft','The leader sends the entry to the followers.'],['Majority has it','A quorum stored the entry, so it is durable.'],['Acknowledge','Return the new revision to the API server.']],
+ sched:[['Watch for unscheduled Pods','Pods whose spec.nodeName is empty.'],['Filter','Drop nodes that cannot run the Pod: CPU and memory, taints, affinity.'],['Score','Rank the remaining nodes: spreading, image locality, balance.'],['Bind','Write the winner back as a Binding via the API server.']],
+ cm:[['Watch objects','Informers keep a local cache of Deployments, ReplicaSets, Nodes and more.'],['Compare desired and actual','Reconcile: spec says 3 replicas, how many Pods exist?'],['Act','Create or delete objects through the API server.'],['Repeat forever','This loop is what people call self-healing.']],
+ kubelet:[['Watch Pods for this node','Filter on spec.nodeName equal to this node.'],['Sync loop','Compare wanted Pods with what the runtime reports.'],['Call the runtime over CRI','Create the sandbox, pull images, start and stop containers.'],['Probe and report','Run probes, then PATCH Pod status through the API server.']],
+ kproxy:[['Watch Services and EndpointSlices','Learn which Pod IPs sit behind each Service.'],['Program the kernel','Write iptables or IPVS rules on this node.'],['Kernel rewrites packets','DNAT from Service IP to a Pod IP. kube-proxy is not in the data path.']],
+ runtime:[['Create the sandbox','The pause container holds the Pod network namespace.'],['Pull the image','Fetch layers from the registry if not cached.'],['Call the CNI plugin','The network plugin assigns the Pod IP and wires it up.'],['Start containers','runc starts the processes inside namespaces and cgroups.']],
+ cni:[['Assign an IP','Take an address from the node\'s Pod CIDR.'],['Create a veth pair','One end in the Pod, one end on the node bridge.'],['Route or encapsulate','Overlay (VXLAN) or routed network carries packets between nodes.']],
+ lb:[['Health-check the nodes','Only healthy nodes receive traffic.'],['Pick a node','Forward to a NodePort on any healthy node.']],
+ user:[['Resolve the name','DNS returns the load balancer\'s public IP.'],['Send the request','HTTPS to the public address.']]};
+const INFO={
+ kubectl:{role:'Command-line client. Turns each command into one or more API requests.',port:'none (client)',fail:'The cluster is unaffected. You can still call the API with curl or CI.'},
+ api:{role:'The front door. Validates every request and is the only component that reads and writes etcd.',port:'6443 HTTPS',fail:'No changes are possible. Running Pods keep running and traffic keeps flowing.'},
+ etcd:{role:'Consistent key-value database that holds all cluster state.',port:'2379 clients, 2380 peers',fail:'The API server cannot read or write state. Back it up.'},
+ sched:{role:'Chooses a node for each Pod that has none.',port:'10259',fail:'New Pods stay Pending. Existing Pods are unaffected.'},
+ cm:{role:'Runs the controllers (Deployment, ReplicaSet, Node, EndpointSlice and more) that push actual state toward desired state.',port:'10257',fail:'Nothing self-heals and no new Pods are created.'},
+ kubelet:{role:'Node agent. Makes the Pods assigned to its node real and reports their status.',port:'10250',fail:'Pods keep running, but status stops updating and after about 40 s the node is marked Unknown.'},
+ kproxy:{role:'Programs Service routing rules (iptables or IPVS) on its node.',port:'10256 health',fail:'Existing rules keep working. Service changes stop reaching that node.'},
+ runtime:{role:'containerd or CRI-O. Pulls images and runs containers on behalf of the kubelet.',port:'unix socket (CRI)',fail:'The kubelet cannot start or stop containers.'},
+ cni:{role:'Network plugin. Gives Pods IP addresses and connects the nodes.',port:'e.g. VXLAN UDP 8472',fail:'New Pods get no IP and cross-node traffic fails.'},
+ lb:{role:'Cloud load balancer in front of the nodes (Service type LoadBalancer or an Ingress).',port:'80 and 443 public',fail:'Outside users cannot reach the cluster. In-cluster traffic is unaffected.'},
+ user:{role:'Someone outside the cluster.',port:'none',fail:'-'}};
+const typeOf=id=>COMP[id].t;
+
+/* ---- scenario state helpers ---- */
+const BASEKEYS=['/registry/namespaces/default','/registry/nodes/worker-01','/registry/nodes/worker-02','/registry/services/specs/default/web'];
+const pod=(name,node,slot,phase,ip)=>({name,node,slot,phase,ip});
+const initEmpty=()=>({keys:BASEKEYS.slice(),hot:[],pods:[],down:{1:false,2:false},desired:0,msg:''});
+const initRun=()=>({keys:BASEKEYS.concat(['/registry/deployments/default/web','/registry/replicasets/default/web-7d9c','/registry/pods/default/web-4glq','/registry/pods/default/web-x7m2','/registry/pods/default/web-k9d3']),hot:[],
+  pods:[pod('web-4glq',1,0,'Running','10.244.1.7'),pod('web-x7m2',1,1,'Running','10.244.1.8'),pod('web-k9d3',2,0,'Running','10.244.2.4')],down:{1:false,2:false},desired:3,msg:''});
+const addK=(S,...k)=>{k.forEach(x=>{if(!S.keys.includes(x))S.keys.push(x)});S.hot=k};
+const touchK=(S,...k)=>{S.hot=k};
+const delK=(S,k)=>{S.keys=S.keys.filter(x=>x!==k);S.hot=[]};
+const setPh=(S,names,ph)=>S.pods.forEach(p=>{if(names.includes(p.name))p.phase=ph});
+const F=(e,k,l,r,p)=>({e,k,l,r:!!r,p:!!p});
+const ST=(t,say,o={})=>Object.assign({t,say,fl:[],act:[],deep:'',pl:'',x:null,do:null},o);
+const podKeys=n=>n.map(x=>'/registry/pods/default/'+x);
+
+const SCEN=[
+{id:'apply',cmd:'kubectl apply -f deployment.yaml',title:'Create a Deployment',desc:'From YAML to running Pods',ic:'play',cls:'',init:initEmpty,steps:[
+ ST('kubectl turns your YAML into a REST call','kubectl reads ~/.kube/config to find the API server address and your credentials, then converts deployment.yaml into one HTTPS request.',{act:['kubectl'],x:{c:'kubectl',hl:[0,1,2,3]},pl:'POST /apis/apps/v1/namespaces/default/deployments\nkind: Deployment · name: web\nreplicas: 3 · image: nginx:1.27',deep:'kubectl first uses API discovery to learn which versions exist and validates the manifest on the client. With apply on an existing object it sends a patch computed by a three-way merge.'}),
+ ST('The request reaches the API server','Every action in Kubernetes is an HTTPS request to kube-apiserver on port 6443. It is the only door into the cluster.',{fl:[F('kc_api','req','POST /deployments')],act:['kubectl','api']}),
+ ST('Inside the API server: a fixed pipeline','The request passes through authentication, authorization, admission and validation. Any stage can reject it with an error.',{act:['api'],x:{c:'api',hl:[0,1,2,3,4]},deep:'Admission webhooks run over the network and can add latency or block the cluster if they fail. Mutating admission runs before validation so injected defaults also get validated.'}),
+ ST('The Deployment is stored in etcd','The API server writes the object to etcd, the cluster database. Only the API server talks to etcd.',{fl:[F('api_etcd','write','write /registry/deployments/default/web'),F('api_etcd','resp','committed · rev 4821',1)],act:['api','etcd'],x:{c:'etcd',hl:[0,1,2,3]},do:S=>addK(S,'/registry/deployments/default/web'),deep:'etcd uses the Raft protocol: the leader copies each entry to a majority of members before it counts as committed. That is why production clusters run 3 or 5 etcd members.'}),
+ ST('kubectl gets its answer','As soon as the write is committed the API server replies 201 Created. Nothing is running yet. Only the desired state is saved.',{fl:[F('kc_api','resp','201 Created',1)],act:['kubectl','api'],pl:'deployment.apps/web created'}),
+ ST('The Deployment controller notices','The controller manager keeps a watch open on the API server. The new Deployment arrives as an event, so nothing needs to poll.',{fl:[F('api_cm','watch','event: Deployment web ADDED')],act:['cm'],x:{c:'cm',hl:[0,1]},deep:'Controllers use informers: one long-lived watch per resource type, a local cache and a work queue. That keeps the load on the API server small.'}),
+ ST('It creates a ReplicaSet','The controller compares desired and actual state. No ReplicaSet exists, so it creates one through the API server, which stores it in etcd.',{fl:[F('api_cm','req','POST /replicasets',1),F('api_etcd','write','write replicaset web-7d9c')],act:['cm','api','etcd'],x:{c:'cm',hl:[2]},do:S=>addK(S,'/registry/replicasets/default/web-7d9c')}),
+ ST('The ReplicaSet controller creates 3 Pod objects','The ReplicaSet wants 3 Pods and sees none, so it creates three Pod objects. They have no node yet. At this point they are only records in etcd.',{fl:[F('api_cm','req','POST /pods ×3',1),F('api_etcd','write','write 3 Pod objects')],act:['cm','api','etcd'],x:{c:'cm',hl:[1,2,3]},do:S=>{S.desired=3;S.pods=[pod('web-4glq',null,null,'Pending',''),pod('web-x7m2',null,null,'Pending',''),pod('web-k9d3',null,null,'Pending','')];addK(S,...podKeys(['web-4glq','web-x7m2','web-k9d3']))}}),
+ ST('The scheduler sees Pods with no node','kube-scheduler watches for Pods whose spec.nodeName is empty. Three of them just appeared.',{fl:[F('api_sched','watch','event: 3 Pods unscheduled')],act:['sched'],x:{c:'sched',hl:[0]}}),
+ ST('Filter and score the nodes','For each Pod it removes nodes that cannot run it (CPU, memory, taints, affinity), then scores the rest. Spreading rules favour a balanced result.',{act:['sched'],x:{c:'sched',hl:[1,2]},pl:'web-4glq → worker-01  score 84\nweb-x7m2 → worker-01  score 80\nweb-k9d3 → worker-02  score 83',deep:'Scores shown here are illustrative. The real scheduler runs a plugin framework with filter and score plugins, each producing a number that is weighted and summed.'}),
+ ST('Bind each Pod to its node','The scheduler does not start anything. It writes its decision back as a Binding through the API server, which sets spec.nodeName.',{fl:[F('api_sched','req','POST binding ×3',1),F('api_etcd','write','spec.nodeName set')],act:['sched','api','etcd'],x:{c:'sched',hl:[3]},do:S=>{const m=[['web-4glq',1,0],['web-x7m2',1,1],['web-k9d3',2,0]];m.forEach(([n,nd,sl])=>{const p=S.pods.find(p=>p.name===n);p.node=nd;p.slot=sl;p.phase='Scheduled'});touchK(S,...podKeys(['web-4glq','web-x7m2','web-k9d3']))}}),
+ ST('Each kubelet sees its Pods','The kubelet on every node watches the API server for Pods assigned to that node. The new Pods arrive as events.',{fl:[F('api_kl1','watch','2 Pods for worker-01'),F('api_kl2','watch','1 Pod for worker-02',0,1)],act:['kubelet1','kubelet2'],x:{c:'kubelet',n:1,hl:[0,1]}}),
+ ST('The kubelet asks the container runtime','The kubelet speaks CRI, a gRPC API, to containerd. First it asks for a Pod sandbox, then it will pull the image.',{fl:[F('kl_rt1','req','CRI RunPodSandbox'),F('kl_rt2','req','CRI RunPodSandbox',0,1)],act:['kubelet1','runtime1','kubelet2','runtime2'],x:{c:'runtime',n:1,hl:[0,1]},do:S=>S.pods.forEach(p=>{p.phase='Creating'})}),
+ ST('Network first, then containers','The runtime calls the CNI plugin to give each Pod an IP address, then starts the containers.',{fl:[F('rt_cni1','req','CNI ADD → 10.244.1.7'),F('rt_cni2','req','CNI ADD → 10.244.2.4',0,1),F('rp1_0','req','start nginx',0,1),F('rp1_1','req','start nginx',0,1),F('rp2_0','req','start nginx',0,1)],act:['runtime1','cni1','runtime2','cni2'],x:{c:'runtime',n:1,hl:[2,3]},do:S=>S.pods.forEach(p=>{p.phase='Running'})}),
+ ST('The kubelet reports Running','Each kubelet runs the readiness probe, then PATCHes the Pod status through the API server: phase Running and the Pod IP.',{fl:[F('api_kl1','req','PATCH status: Running',1),F('api_kl2','req','PATCH status: Running',1,1),F('api_etcd','write','status updated')],act:['kubelet1','kubelet2','api','etcd'],x:{c:'kubelet',n:1,hl:[3]},do:S=>touchK(S,...podKeys(['web-4glq','web-x7m2','web-k9d3']))}),
+ ST('kube-proxy learns the new endpoints','The EndpointSlice controller adds the ready Pod IPs to Service web. Each kube-proxy sees the change and updates rules on its node.',{fl:[F('api_cm','watch','Pods Ready → EndpointSlice'),F('api_kp1','watch','EndpointSlice web updated'),F('api_kp2','watch','EndpointSlice web updated',0,1)],act:['cm','kproxy1','kproxy2'],x:{c:'kproxy',n:1,hl:[0,1]}}),
+ ST('Desired state equals actual state','Three Pods are Running. The controllers keep watching, and if a Pod dies the same loop runs again.',{act:['cm','sched','kubelet1','kubelet2'],pl:'$ kubectl get pods\nweb-4glq  1/1  Running\nweb-x7m2  1/1  Running\nweb-k9d3  1/1  Running'})]},
+{id:'scale',cmd:'kubectl scale deployment web --replicas=5',title:'Scale up',desc:'Change a number, add two Pods',ic:'zap',cls:'',init:initRun,steps:[
+ ST('kubectl sends the new replica count','Scaling is a small request: change spec.replicas on the Deployment from 3 to 5.',{fl:[F('kc_api','req','PATCH /deployments/web/scale')],act:['kubectl','api'],pl:'PATCH …/deployments/web/scale\n{"spec":{"replicas":5}}'}),
+ ST('The API server checks and stores it','The same pipeline runs for every request. Then the new desired count is written to etcd.',{fl:[F('api_etcd','write','replicas: 3 → 5'),F('api_etcd','resp','committed',1)],act:['api','etcd'],x:{c:'api',hl:[0,1,2,3,4,5]},do:S=>{S.desired=5;touchK(S,'/registry/deployments/default/web')}}),
+ ST('The Deployment controller updates the ReplicaSet','It sees desired replicas 5, copies that to the ReplicaSet and writes it back through the API server.',{fl:[F('api_cm','watch','event: Deployment web MODIFIED'),F('api_cm','req','PATCH replicaset replicas=5',1),F('api_etcd','write','replicaset updated')],act:['cm','api','etcd'],x:{c:'cm',hl:[0,1,2]},do:S=>touchK(S,'/registry/replicasets/default/web-7d9c')}),
+ ST('The ReplicaSet controller creates 2 Pods','The ReplicaSet has 3 Pods but wants 5, so it creates two Pod objects.',{fl:[F('api_cm','req','POST /pods ×2',1),F('api_etcd','write','write 2 Pod objects')],act:['cm','api','etcd'],x:{c:'cm',hl:[1,2]},do:S=>{S.pods.push(pod('web-t5hc',null,null,'Pending',''),pod('web-r8vn',null,null,'Pending',''));addK(S,...podKeys(['web-t5hc','web-r8vn']))}}),
+ ST('The scheduler places them','It sees two unscheduled Pods, picks a node for each and writes the Binding.',{fl:[F('api_sched','watch','2 Pods unscheduled'),F('api_sched','req','POST binding ×2',1),F('api_etcd','write','spec.nodeName set')],act:['sched','api','etcd'],x:{c:'sched',hl:[0,1,2,3]},do:S=>{[['web-t5hc',2,1],['web-r8vn',2,2]].forEach(([n,nd,sl])=>{const p=S.pods.find(p=>p.name===n);p.node=nd;p.slot=sl;p.phase='Scheduled'});touchK(S,...podKeys(['web-t5hc','web-r8vn']))}}),
+ ST('The kubelet starts them','worker-02 learns about its two new Pods, asks the runtime, and the containers come up.',{fl:[F('api_kl2','watch','2 Pods for worker-02'),F('kl_rt2','req','CRI RunPodSandbox'),F('cp2_1','data','CNI ADD'),F('rp2_1','req','start nginx',0,1),F('rp2_2','req','start nginx',0,1),F('api_kl2','req','PATCH status: Running',1)],act:['kubelet2','runtime2','cni2'],x:{c:'kubelet',n:2,hl:[0,1,2,3]},do:S=>{setPh(S,['web-t5hc','web-r8vn'],'Running');S.pods.find(p=>p.name==='web-t5hc').ip='10.244.2.9';S.pods.find(p=>p.name==='web-r8vn').ip='10.244.2.10'}}),
+ ST('Traffic now spreads across 5 Pods','kube-proxy on every node receives the updated EndpointSlice and adds the new Pod IPs to its rules.',{fl:[F('api_kp1','watch','EndpointSlice: 5 endpoints'),F('api_kp2','watch','EndpointSlice: 5 endpoints',0,1)],act:['kproxy1','kproxy2'],x:{c:'kproxy',n:1,hl:[0,1]},deep:'Established connections keep their old destination (conntrack). Only new connections can land on the new Pods.'})]},
+{id:'delete',cmd:'kubectl delete pod web-x7m2',title:'Delete a Pod (self-healing)',desc:'Kill one, watch it come back',ic:'shield',cls:'',init:initRun,steps:[
+ ST('kubectl asks to delete a Pod','The request names one Pod. The cluster will now try to make this true while still honouring the ReplicaSet\'s wish for 3 Pods.',{fl:[F('kc_api','req','DELETE /pods/web-x7m2')],act:['kubectl','api']}),
+ ST('The API server marks it Terminating','It does not remove the object at once. It sets a deletion timestamp and a grace period, 30 seconds by default.',{fl:[F('api_etcd','write','deletionTimestamp set')],act:['api','etcd'],x:{c:'api',hl:[0,1,2,3,4,5]},do:S=>{setPh(S,['web-x7m2'],'Terminating');touchK(S,'/registry/pods/default/web-x7m2')}}),
+ ST('The kubelet on worker-01 notices','It is watching Pods assigned to its node, so the update arrives as an event.',{fl:[F('api_kl1','watch','event: web-x7m2 deleting')],act:['kubelet1'],x:{c:'kubelet',n:1,hl:[0,1]}}),
+ ST('Graceful shutdown','The kubelet tells the runtime to stop the container. The process gets SIGTERM and up to 30 seconds to finish, then SIGKILL.',{fl:[F('kl_rt1','req','CRI StopContainer'),F('rp1_1','req','SIGTERM',0,1)],act:['kubelet1','runtime1'],x:{c:'kubelet',n:1,hl:[2]},deep:'The Pod is also removed from Service endpoints as soon as deletion starts, so new traffic stops arriving while the container drains.'}),
+ ST('The object is removed','When the containers have stopped, the kubelet confirms and the API server deletes the object from etcd.',{fl:[F('api_kl1','req','status: terminated',1),F('api_etcd','write','delete key')],act:['kubelet1','api','etcd'],do:S=>{S.pods=S.pods.filter(p=>p.name!=='web-x7m2');delK(S,'/registry/pods/default/web-x7m2')}}),
+ ST('The ReplicaSet controller sees a gap','Desired is 3, actual is 2. It reacts to the DELETED event immediately.',{fl:[F('api_cm','watch','event: Pod web-x7m2 DELETED')],act:['cm'],x:{c:'cm',hl:[0,1,2]},pl:'desired: 3\nactual:  2  → create 1'}),
+ ST('A replacement is created and scheduled','The controller creates a new Pod object. The scheduler sees it, scores the nodes and binds it to worker-02.',{fl:[F('api_cm','req','POST /pods',1),F('api_etcd','write','write Pod web-t5hc'),F('api_sched','watch','Pod unscheduled'),F('api_sched','req','POST binding',1)],act:['cm','sched','api','etcd'],x:{c:'sched',hl:[1,2,3]},do:S=>{S.pods.push(pod('web-t5hc',2,1,'Scheduled',''));addK(S,'/registry/pods/default/web-t5hc')}}),
+ ST('The new Pod starts on worker-02','Same path as always: kubelet, runtime, CNI, status report. Self-healing is the reconcile loop noticing that reality differs from the declaration.',{fl:[F('api_kl2','watch','Pod for worker-02'),F('kl_rt2','req','CRI RunPodSandbox'),F('rp2_1','req','start nginx',0,1),F('api_kl2','req','PATCH status: Running',1)],act:['kubelet2','runtime2'],x:{c:'runtime',n:2,hl:[0,1,2,3]},do:S=>{setPh(S,['web-t5hc'],'Running');S.pods.find(p=>p.name==='web-t5hc').ip='10.244.2.9'}})]},
+{id:'get',cmd:'kubectl get pods',title:'Read the cluster',desc:'The read path, no changes',ic:'eye',cls:'',init:initRun,steps:[
+ ST('kubectl builds a read request','A read is a GET. No state changes, so nothing is written anywhere.',{act:['kubectl'],x:{c:'kubectl',hl:[0,1,2]},pl:'GET /api/v1/namespaces/default/pods'}),
+ ST('The API server authenticates you','Reads still need to prove who you are and that RBAC allows list on pods.',{fl:[F('kc_api','req','GET /pods')],act:['kubectl','api'],x:{c:'api',hl:[0,1]}}),
+ ST('It reads the data','The API server fetches the Pod list. Often it answers from its in-memory watch cache, and it asks etcd when a fresh quorum read is needed.',{fl:[F('api_etcd','req','range /registry/pods/default/'),F('api_etcd','resp','3 Pod objects',1)],act:['api','etcd'],deep:'Serving from the watch cache protects etcd from heavy read traffic. A request with resourceVersion unset forces a consistent read from etcd.'}),
+ ST('The answer comes back as JSON','kubectl formats the JSON into the table you know.',{fl:[F('kc_api','resp','200 OK · PodList',1)],act:['kubectl','api'],pl:'NAME      READY  STATUS   AGE\nweb-4glq  1/1    Running  2m\nweb-x7m2  1/1    Running  2m\nweb-k9d3  1/1    Running  2m'})]},
+{id:'logs',cmd:'kubectl logs web-x7m2',title:'Read container logs',desc:'Control plane reaches a worker',ic:'term',cls:'',init:initRun,steps:[
+ ST('kubectl asks for the log','A log request is a GET on a sub-resource of the Pod.',{fl:[F('kc_api','req','GET /pods/web-x7m2/log')],act:['kubectl','api'],pl:'GET /api/v1/namespaces/default/pods/web-x7m2/log'}),
+ ST('The API server finds the node','RBAC must allow pods/log. Then it reads the Pod to learn spec.nodeName, so it knows which kubelet to call.',{fl:[F('api_etcd','req','get Pod web-x7m2'),F('api_etcd','resp','nodeName: worker-01',1)],act:['api','etcd'],x:{c:'api',hl:[0,1]}}),
+ ST('The API server calls the kubelet directly','Here the control plane talks to a worker node. It opens an HTTPS connection to the kubelet on port 10250 using its own client certificate.',{fl:[F('api_kl1','req','GET /containerLogs/default/web-x7m2/nginx')],act:['api','kubelet1'],deep:'kubectl exec and port-forward use the same hop, upgraded to a WebSocket or SPDY stream. That is why the API server must be able to reach every kubelet.'}),
+ ST('The kubelet reads the log','The kubelet asks the runtime for the container\'s log file on the node.',{fl:[F('kl_rt1','req','CRI log path'),F('rp1_1','req','read stdout',0,1)],act:['kubelet1','runtime1'],x:{c:'kubelet',n:1,hl:[2]}}),
+ ST('Lines stream back the same way','The data flows back through the same hops, one connection at a time.',{fl:[F('rp1_1','resp','log lines',1),F('kl_rt1','resp','log lines',1),F('api_kl1','resp','log lines',1),F('kc_api','resp','log lines',1)],act:['runtime1','kubelet1','api','kubectl']}),
+ ST('kubectl prints them','Nothing was stored. The log lives on the node and was only relayed.',{act:['kubectl'],pl:'10.244.0.5 "GET / HTTP/1.1" 200 615\n10.244.0.5 "GET /health HTTP/1.1" 200 2'})]},
+{id:'ext',cmd:'curl https://shop.example.com',title:'Traffic from the internet',desc:'A packet reaches a Pod',ic:'route',cls:'net',init:initRun,steps:[
+ ST('A user opens the website','DNS already returned the load balancer\'s public IP. The browser sends an HTTPS request to it.',{fl:[F('user_lb','data','GET / HTTP/1.1')],act:['user','lb'],pl:'src 203.0.113.9:51234\ndst 198.51.100.7:443'}),
+ ST('The load balancer picks a node','It health-checks the nodes and forwards the request to a healthy one on the Service\'s NodePort.',{fl:[F('lb_kp2','data','→ worker-02 :30080')],act:['lb','kproxy2'],x:{c:'lb',hl:[0,1]},deep:'With an Ingress controller there is one more hop: the controller Pod terminates TLS and routes by host and path to the right Service.'}),
+ ST('Kernel rules match the Service','kube-proxy is not in the data path. It wrote iptables rules earlier, and the kernel now applies them. One rule picks a Pod at random: web-x7m2 on worker-01.',{act:['kproxy2'],x:{c:'kproxy',n:2,hl:[1,2]},pl:'KUBE-NODEPORTS → KUBE-SVC-WEB → KUBE-SEP-X7M2\nDNAT  :30080  →  10.244.1.8:8080',deep:'The Pod is on another node, so the packet must cross the node network. IPVS mode does the same job with a hash table instead of a long chain of rules.'}),
+ ST('Hand-off to the pod network','The rewritten packet now has a Pod address as its destination, so the node routes it into the CNI network.',{fl:[F('kp_cni2','data','dst 10.244.1.8:8080')],act:['kproxy2','cni2'],x:{c:'cni',n:2,hl:[2]}}),
+ ST('Across the node network','The overlay wraps the packet inside a UDP packet addressed to worker-01, so the physical network only sees node-to-node traffic.',{fl:[F('cni_ovl','data','VXLAN encapsulated',1)],act:['cni1','cni2'],deep:'Routed CNIs such as Calico in BGP mode skip encapsulation and advertise Pod routes instead. The effect for the Pod is the same.'}),
+ ST('worker-01 unwraps the packet','The CNI on worker-01 removes the outer header and routes the packet to the Pod\'s virtual network cable (veth).',{fl:[F('cp1_1','data','veth → web-x7m2')],act:['cni1'],x:{c:'cni',n:1,hl:[1,2]}}),
+ ST('The Pod answers','nginx handles the request and writes the response.',{act:['cni1'],do:null,pl:'HTTP/1.1 200 OK\nserved by web-x7m2 · 4 ms'}),
+ ST('The reply retraces the path','Connection tracking remembers the rewrite, so the kernel automatically reverses the DNAT on the way back.',{fl:[F('cp1_1','resp','200 OK',1),F('cni_ovl','resp','VXLAN',0),F('kp_cni2','resp','src rewritten back',1)],act:['cni1','cni2','kproxy2']}),
+ ST('The user gets the page','The load balancer relays the response to the browser. No component outside the node ever learned which Pod answered.',{fl:[F('lb_kp2','resp','200 OK',1),F('user_lb','resp','200 OK',1)],act:['lb','user']})]},
+{id:'hb',cmd:'kubelet heartbeat (automatic)',title:'Heartbeats and node failure',desc:'What happens when a node goes quiet',ic:'bell',cls:'hb',init:initRun,steps:[
+ ST('Kubelets send heartbeats','Every 10 seconds each kubelet renews a small Lease object through the API server. That is the heartbeat.',{fl:[F('api_kl1','health','PUT Lease worker-01',1),F('api_kl2','health','PUT Lease worker-02',1,1),F('api_etcd','write','Lease renewed')],act:['kubelet1','kubelet2','api','etcd'],x:{c:'kubelet',n:1,hl:[3]}}),
+ ST('The node controller watches them','The Node controller inside the controller manager tracks the last heartbeat time of every node.',{fl:[F('api_cm','health','Lease updates')],act:['cm'],x:{c:'cm',hl:[0,1]}}),
+ ST('worker-01 goes silent','Its network fails. The kubelet can no longer renew the Lease. The Pods may still be running, but nobody can tell.',{act:['kubelet1'],do:S=>{S.down[1]=true}}),
+ ST('After 40 seconds: node Unknown','The controller marks the Node Ready=Unknown and adds the taint node.kubernetes.io/unreachable. New Pods will not be scheduled there.',{fl:[F('api_cm','req','PATCH node: Ready=Unknown',1),F('api_etcd','write','node + taint saved')],act:['cm','api','etcd'],x:{c:'cm',hl:[1,2]},do:S=>touchK(S,'/registry/nodes/worker-01'),deep:'The grace period is the controller manager\'s node-monitor-grace-period (40 s). Kubelet Leases make this check cheap even in clusters with thousands of nodes.'}),
+ ST('After 5 minutes: Pods are evicted','Pods tolerate the taint for 300 seconds by default. After that the controller deletes the Pod objects on worker-01 so replacements can start elsewhere.',{fl:[F('api_cm','req','DELETE pods on worker-01',1),F('api_etcd','write','delete 2 Pod keys')],act:['cm','api','etcd'],do:S=>{const gone=S.pods.filter(p=>p.node===1).map(p=>p.name);S.pods=S.pods.filter(p=>p.node!==1);gone.forEach(n=>delK(S,'/registry/pods/default/'+n))}}),
+ ST('Replacements run on worker-02','The ReplicaSet controller creates two new Pods. The scheduler skips the unreachable node and binds them to worker-02.',{fl:[F('api_cm','req','POST /pods ×2',1),F('api_sched','watch','2 Pods unscheduled'),F('api_sched','req','POST binding ×2',1),F('api_kl2','watch','2 Pods for worker-02'),F('kl_rt2','req','CRI RunPodSandbox')],act:['cm','sched','kubelet2','runtime2'],x:{c:'sched',hl:[1,2,3]},do:S=>{S.pods.push(pod('web-t5hc',2,1,'Running','10.244.2.9'),pod('web-r8vn',2,2,'Running','10.244.2.10'));addK(S,...podKeys(['web-t5hc','web-r8vn']))}})]}
+];
+
+/* =================== ARCHITECTURE: ENGINE =================== */
+const AS={sc:SCEN[0],i:-1,playing:false,speed:1,run:0,S:null,lens:'all',sel:null,built:false,stepDone:false,deep:false};
+const KCLS={req:'k-req',write:'k-write',watch:'k-watch',resp:'k-resp',data:'k-data',health:'k-health'};
+const compName=id=>COMP[id]?COMP[id].n+(COMP[id].node?' ('+ND[COMP[id].node].name+')':''):id;
+function stateAt(sc,n){const S=sc.init();for(let k=0;k<n;k++){const d=sc.steps[k].do;if(d)d(S)}return S}
+
+function buildArchUI(){
+  $('#arch-sprite')||$('#s-arch').insertAdjacentHTML('beforebegin','');
+  $('#s-arch').innerHTML=`
+  <div class="hd"><div><h1>Inside the cluster</h1><p>Run a command and watch what really happens. Every arrow is a real connection: who asks, who answers, who watches, and where packets travel from the control plane or the internet to a Pod.</p></div></div>
+  <div class="panel ar-cmd">
+    <form class="ar-form" id="arForm" autocomplete="off"><span>$</span><input id="arIn" aria-label="kubectl command" placeholder="kubectl apply -f deployment.yaml" spellcheck="false" autocapitalize="off"><button class="btn go sm" type="submit">${ico('play')}Run</button></form>
+    <div class="ar-scn" id="arScn">${SCEN.map(s=>`<button class="scn ${s.cls?'scn-'+s.cls:''}" data-sc="${s.id}" aria-pressed="false"><span class="si">${ico(s.ic)}</span><b>${esc(s.title)}</b><code>${esc(s.cmd)}</code></button>`).join('')}</div>
+  </div>
+  <div class="ar-main">
+    <div class="panel ar-stage">
+      <div class="ar-tools">
+        <span class="lab">Show</span>
+        <div class="seg" role="group" aria-label="Connection lens"><button data-lens="all" aria-pressed="true">Everything</button><button data-lens="c" aria-pressed="false">Control plane</button><button data-lens="n" aria-pressed="false">Network</button></div>
+        <button class="btn sm" id="arLab" aria-pressed="true">Ports and protocols</button>
+        <span class="lab" style="margin-left:auto">Click a component to inspect</span>
+      </div>
+      <div class="ar-scroll" id="arScroll"><svg id="arSvg" viewBox="0 0 ${AR.W} ${AR.H}" role="img" aria-label="Kubernetes architecture: control plane with API server, etcd, scheduler and controller manager, connected to two worker nodes with kubelet, kube-proxy, container runtime, CNI plugin and Pods"></svg></div>
+      <div class="ar-legend" aria-label="Legend">${KINDS.map(([k,l])=>`<span class="k-${k}"><i></i>${l}</span>`).join('')}</div>
+      <div class="ar-ctl">
+        <button class="btn sm" id="arPrev" aria-label="Previous step">${ico('step','ic" style="transform:scaleX(-1)')}</button>
+        <button class="btn go sm" id="arPlay">${ico('play')}<span>Play</span></button>
+        <button class="btn sm" id="arNext" aria-label="Next step">${ico('step')}</button>
+        <div class="ar-dots" id="arDots" role="group" aria-label="Steps"></div>
+        <span class="ar-count" id="arCount"></span>
+        <div class="seg" role="group" aria-label="Speed"><button data-as="0.6" aria-pressed="false">Slow</button><button data-as="1" aria-pressed="true">1×</button><button data-as="2" aria-pressed="false">2×</button></div>
+      </div>
+    </div>
+    <aside class="ar-side" aria-label="Explanation">
+      <div class="panel ar-card" id="arNarr" aria-live="polite"></div>
+      <div class="panel ar-card" id="arX"></div>
+      <div class="panel ar-card" id="arState"></div>
+      <div class="panel ar-card" id="arInsp"></div>
+    </aside>
+  </div>`;
+  buildArchSvg();
+  $('#arForm').addEventListener('submit',e=>{e.preventDefault();archCommand($('#arIn').value)});
+  $('#arScn').addEventListener('click',e=>{const b=e.target.closest('[data-sc]');if(!b)return;sfx('click');const sc=SCEN.find(s=>s.id===b.dataset.sc);$('#arIn').value=sc.cmd;loadScenario(sc,true)});
+  $$('[data-lens]').forEach(b=>b.addEventListener('click',()=>{$$('[data-lens]').forEach(x=>x.setAttribute('aria-pressed',x===b));AS.lens=b.dataset.lens;$('#arSvg').classList.remove('lens-c','lens-n');if(AS.lens!=='all')$('#arSvg').classList.add('lens-'+AS.lens)}));
+  $('#arLab').addEventListener('click',e=>{const on=e.currentTarget.getAttribute('aria-pressed')!=='true';e.currentTarget.setAttribute('aria-pressed',on);$('#arSvg').classList.toggle('no-lab',!on)});
+  $$('[data-as]').forEach(b=>b.addEventListener('click',()=>{$$('[data-as]').forEach(x=>x.setAttribute('aria-pressed',x===b));AS.speed=+b.dataset.as}));
+  $('#arPlay').addEventListener('click',()=>{sfx('click');arTogglePlay()});
+  $('#arNext').addEventListener('click',()=>{sfx('click');arGo(AS.i+1)});
+  $('#arPrev').addEventListener('click',()=>{sfx('click');AS.i<=0?loadScenario(AS.sc,false):arGo(AS.i-1)});
+  $('#arDots').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b)arGo(+b.dataset.d)});
+  $('#arNarr').addEventListener('toggle',e=>{if(e.target.tagName==='DETAILS')AS.deep=e.target.open},true);
+  addEventListener('keydown',e=>{
+    if($('#s-arch').hidden||e.target.closest('input,textarea'))return;
+    if(e.key==='ArrowRight'){e.preventDefault();arGo(AS.i+1)}
+    else if(e.key==='ArrowLeft'){e.preventDefault();AS.i<=0?loadScenario(AS.sc,false):arGo(AS.i-1)}
+    else if(e.key===' '&&!e.target.closest('button,summary')){e.preventDefault();arTogglePlay()}
+  });
+}
+function buildArchSvg(){
+  const svg=$('#arSvg');svg.innerHTML='';const g=c=>svgEl('g',{class:c},svg);
+  const gGrp=g('grps'),gTray=g('trays'),gEdge=g('edges'),gLab=g('labels'),gComp=g('comps');
+  AS.gPods=g('pods');AS.gPk=g('pkts');
+  // groups
+  const grp=(x,y,w,h,ca,title,sub,id)=>{const e=svgEl('g',{class:'ar-g',style:'--ca:'+ca},gGrp);svgEl('rect',{class:'grp-r',id,x,y,width:w,height:h,rx:22},e);
+    svgEl('text',{class:'grp-t',x:x+18,y:y+28},e).textContent=title;if(sub)svgEl('text',{class:'grp-s',x:x+w-16,y:y+28,'text-anchor':'end'},e).textContent=sub};
+  grp(240,20,470,440,'var(--k8s)','Control plane','decides what should run');
+  grp(780,20,310,310,'var(--c-watch)','Worker node 1','runs the Pods','grp1');
+  grp(780,345,310,310,'var(--c-watch)','Worker node 2','runs the Pods','grp2');
+  [[30,34,'Your machine'],[30,424,'Outside the cluster']].forEach(([x,y,t])=>{const e=svgEl('g',{class:'ar-g',style:'--ca:var(--argo)'},gGrp);svgEl('text',{class:'grp-t',x,y,style:'font-size:13.5px'},e).textContent=t});
+  [1,2].forEach(n=>{const t=CR['tray'+n];svgEl('rect',{class:'tray',x:t.x,y:t.y,width:t.w,height:t.h,rx:14},gTray)});
+  // edges
+  Object.values(EDG).forEach(E=>{
+    const p=svgEl('path',{class:'ae g-'+E.g,d:rpath(E.pts,14),'data-e':E.id},gEdge);
+    svgEl('title',{},p).textContent=compName(E.from)+' ↔ '+compName(E.to)+(E.lab?' · '+E.lab:'');
+    if(E.lab){
+      let best=0,bp=null;for(let i=0;i<E.pts.length-1;i++){const [a,b]=[E.pts[i],E.pts[i+1]],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l>best){best=l;bp=[(a[0]+b[0])/2,(a[1]+b[1])/2,Math.abs(b[0]-a[0])<1]}}
+      const el=svgEl('g',{class:'el','data-e':E.id},gLab),w=E.lab.length*6.9+14,rot=bp[2]&&best>w;
+      const inner=svgEl('g',{transform:`translate(${bp[0]} ${bp[1]})${rot?' rotate(-90)':''}`},el);
+      svgEl('rect',{x:-w/2,y:-10,width:w,height:20,rx:10},inner);svgEl('text',{x:0,y:4},inner).textContent=E.lab;
+    }
+  });
+  // components
+  Object.entries(COMP).forEach(([id,C])=>{
+    const r=CR[id],big=r.h>=84,mid=r.h>=60&&r.h<84,ir=big?18:mid?15:12,fn=big?17:mid?15.5:13.5,fs=big?13:mid?12.5:11.5,cy=r.y+r.h/2;
+    const e=svgEl('g',{class:`ac ${C.g}${C.g==='cp'?' cp':''}${id==='kubectl'?' kc':''}`,'data-c':id,tabindex:0,role:'button','aria-label':compName(id)+'. Inspect.'},gComp);
+    svgEl('rect',{class:'ac-r',x:r.x,y:r.y,width:r.w,height:r.h,rx:14},e);
+    svgEl('circle',{class:'ac-i',cx:r.x+14+ir,cy:id==='kubectl'?r.y+34:cy,r:ir},e);
+    svgEl('use',{href:'#i-'+C.ic,x:r.x+14+ir-ir*.55,y:(id==='kubectl'?r.y+34:cy)-ir*.55,width:ir*1.1,height:ir*1.1},e);
+    const tx=r.x+14+ir*2+10;
+    const room=r.x+r.w-10-tx,fit=t=>{let z=parseFloat(t.style.fontSize);while(t.getBBox().width>room&&z>9){z-=.5;t.style.fontSize=z+'px'}};
+    const nmT=svgEl('text',{class:'nm',x:tx,y:(id==='kubectl'?r.y+34:cy)-(id==='kubectl'?-1:2),style:`font-size:${fn}px`},e);nmT.textContent=C.n;fit(nmT);
+    if(id==='kubectl'){svgEl('text',{class:'sb',x:tx,y:r.y+51,style:`font-size:${fs}px`},e).textContent='your laptop';
+      const t=svgEl('text',{class:'cmdtxt',id:'arCmd',x:r.x+14,y:r.y+r.h-12,style:'font-size:11.5px'},e);t.textContent='$ _'}
+    else{const sbT=svgEl('text',{class:'sb',x:tx,y:cy+fs+2,style:`font-size:${fs}px`},e);sbT.textContent=C.sub;fit(sbT)}
+    const sel=()=>selectComp(id);
+    e.addEventListener('click',sel);e.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();sel()}});
+    e.addEventListener('mouseenter',()=>hoverComp(id,true));e.addEventListener('mouseleave',()=>hoverComp(id,false));
+  });
+}
+const edgeEl=id=>$(`#arSvg path[data-e="${id}"]`);
+function hoverComp(id,on){Object.values(EDG).forEach(E=>{if(E.from===id||E.to===id||(E.to.startsWith('tray')&&E.from===id))edgeEl(E.id).classList.toggle('hl',on||AS.sel===id)})}
+function selectComp(id){
+  AS.sel=AS.sel===id?null:id;
+  $$('#arSvg .ac').forEach(a=>a.classList.toggle('sel',a.dataset.c===AS.sel));
+  Object.values(EDG).forEach(E=>edgeEl(E.id).classList.toggle('hl',!!AS.sel&&(E.from===AS.sel||E.to===AS.sel)));
+  renderArInsp();sfx('click');
+}
+function renderArInsp(){
+  const el=$('#arInsp'),id=AS.sel;
+  if(!id){el.innerHTML=`<div class="h">Inspector</div><p style="font-size:14px">Click any component on the map to see what it does, which ports it uses and what breaks if it stops. Its connections light up in gold.</p>`;return}
+  const C=COMP[id],I=INFO[C.t],nb=new Set();
+  Object.values(EDG).forEach(E=>{if(E.from===id&&COMP[E.to])nb.add(E.to);if(E.to===id&&COMP[E.from])nb.add(E.from)});
+  el.innerHTML=`<div class="h"><span>${esc(compName(id))}</span><button class="btn sm ghost" id="insClr">Clear</button></div><p style="font-size:14px">${esc(I.role)}</p>
+   <dl class="kv"><dt>Port</dt><dd>${esc(I.port)}</dd><dt>If it fails</dt><dd>${esc(I.fail)}</dd></dl>
+   <div style="font:600 12.5px var(--f-ui);color:var(--faint);margin-top:10px">Connected to</div><div class="cn">${[...nb].map(n=>`<button data-sel="${n}">${esc(compName(n))}</button>`).join('')||'<span style="color:var(--faint);font-size:13px">Pod network only</span>'}</div>`;
+  $('#insClr').onclick=()=>selectComp(id);
+  $$('[data-sel]',el).forEach(b=>b.onclick=()=>{AS.sel=null;selectComp(b.dataset.sel)});
+}
+
+/* ---- drawing state ---- */
+function drawArchState(animate){
+  const S=AS.S;if(!S)return;
+  [1,2].forEach(n=>{$('#grp'+n).classList.toggle('down',!!S.down[n]);$$('#arSvg .ac').forEach(a=>{if(COMP[a.dataset.c].node===n)a.classList.toggle('down',!!S.down[n])})});
+  const seen=new Set();
+  S.pods.filter(p=>p.node).forEach(p=>{
+    seen.add(p.name);let e=AS.gPods.querySelector(`[data-n="${p.name}"]`);
+    if(!e){e=svgEl('g',{class:'pod','data-n':p.name},AS.gPods);cubeG(e);svgEl('circle',{class:'badge-c',cx:24,cy:-20,r:8},e);svgEl('text',{class:'badge-t',x:24,y:-15.500,style:'font-size:11px'},e);
+      svgEl('text',{class:'b-m2',x:0,y:36,'text-anchor':'middle',style:'font-size:12px'},e).textContent=p.name.slice(4);
+      const t=svgEl('title',{},e);t.textContent=p.name;e.style.transform='scale(.78)';if(animate)e.classList.add('new')}
+    const [x,y]=apodXY(p.node,p.slot);e.setAttribute('transform',`translate(${x} ${y})`);e.style.transform='';
+    e.setAttribute('transform',`translate(${x} ${y}) scale(.8)`);
+    const dead=S.down[p.node]&&p.phase==='Running',pend=p.phase==='Scheduled'||p.phase==='Creating';
+    e.classList.toggle('pend',pend);e.classList.toggle('bad',p.phase==='Terminating');e.classList.toggle('unk',!!dead);
+    e.querySelector('.badge-t').textContent=pend?'…':p.phase==='Terminating'?'✕':dead?'?':'✓';
+    e.querySelector('title').textContent=`${p.name} · ${p.phase}${p.ip?' · '+p.ip:''}`;
+  });
+  $$('.pod',AS.gPods).forEach(e=>{if(!seen.has(e.dataset.n)){if(animate){e.classList.add('gone');setTimeout(()=>e.remove(),480)}else e.remove()}});
+  renderState();
+}
+function renderState(){
+  const S=AS.S,run=S.pods.filter(p=>p.phase==='Running'&&!S.down[p.node]).length;
+  $('#arState').innerHTML=`<div class="h"><span>Cluster state</span><span class="xpnum">what the API server holds</span></div>
+   <div style="font:600 12.5px var(--f-ui);color:var(--faint);margin-bottom:6px">etcd keys</div>
+   <div class="keys" id="arKeys">${S.keys.map(k=>`<div class="${S.hot.includes(k)?'hot':''}">${esc(k.replace('/registry/',''))}</div>`).join('')}</div>
+   <table class="ptab"><caption class="sr">Pods</caption><thead><tr><th>Pod</th><th>Node</th><th>Phase</th></tr></thead><tbody>${S.pods.length?S.pods.map(p=>{const ph=S.down[p.node]&&p.phase==='Running'?'Unknown':p.phase;return `<tr><td>${p.name}</td><td>${p.node?ND[p.node].name:'none yet'}</td><td><span class="ph ${ph}">${ph}</span></td></tr>`}).join(''):'<tr><td colspan="3" style="color:var(--faint)">No Pods yet</td></tr>'}</tbody></table>
+   <div style="margin-top:10px;font-size:13.5px;color:var(--muted)">Deployment <b style="color:var(--ink)">web</b>: wants ${S.desired}, ready ${run}</div>`;
+  const k=$('#arKeys'),h=k.querySelector('.hot');if(h)k.scrollTop=h.offsetTop-k.offsetTop-40;
+}
+function renderNarr(){
+  const sc=AS.sc,i=AS.i,N=sc.steps.length,el=$('#arNarr');
+  if(i<0){el.innerHTML=`<div class="ar-n"><span>${esc(sc.title)}</span><span>${N} steps</span></div><h3>${esc(sc.cmd)}</h3><p>${esc(sc.desc)}. Press <b>Play</b> to watch it run, or step through with the arrow keys. The narration, the inside view and the cluster state on the right follow along.</p>`;return}
+  const st=sc.steps[i];
+  el.innerHTML=`<div class="ar-n"><span>Step ${i+1} of ${N}</span><span>${esc(sc.title)}</span></div><h3>${esc(st.t)}</h3><p>${esc(st.say)}</p>${st.pl?`<div class="pl">${esc(st.pl)}</div>`:''}${st.deep?`<details ${AS.deep?'open':''}><summary>Under the hood</summary><p>${esc(st.deep)}</p></details>`:''}`;
+}
+function renderX(st,done,on){
+  const el=$('#arX');
+  if(!st||!st.x){el.innerHTML=`<div class="h"><span>Inside the component</span></div><p style="font-size:14px">${st?'No component is doing internal work in this step. The story is in the connections.':'When a component does real work, its internal stages appear here and light up in order.'}</p>`;return}
+  const t=st.x.c,list=INTERNALS[t],cid=COMP[t+(st.x.n||'')]?t+(st.x.n||''):t;
+  el.innerHTML=`<div class="h"><span>Inside ${esc(COMP[cid]?COMP[cid].n:t)}</span><span class="xpnum">${list.length} stages</span></div><div class="xr">${list.map((s,k)=>{const nm=Array.isArray(s)?s[0]:s,d=Array.isArray(s)?s[1]:'';const ac=st.x.hl.includes(k);return `<div class="xs ${on===k?'on':done.includes(k)?'done':''}" style="${ac?'':'opacity:.4'}"><span class="no">${k+1}</span><div><b>${esc(nm)}</b>${d?`<span>${esc(d)}</span>`:''}</div></div>`}).join('')}</div>`;
+}
+function renderDots(){
+  const N=AS.sc.steps.length;
+  $('#arDots').innerHTML=AS.sc.steps.map((s,k)=>`<button data-d="${k}" class="${k<AS.i||(k===AS.i&&AS.stepDone)?'on':k===AS.i?'cur':''}${k===AS.i?' cur':''}" aria-label="Step ${k+1}: ${esc(s.t)}" title="${k+1}. ${esc(s.t)}"></button>`).join('');
+  $('#arCount').textContent=AS.i<0?N+' steps':(AS.i+1)+' / '+N;
+  const b=$('#arPlay');b.innerHTML=ico(AS.playing?'x':'play')+`<span>${AS.playing?'Pause':AS.i<0?'Play':(AS.stepDone&&AS.i===N-1?'Replay':'Play')}</span>`;
+  $$('#arScn [data-sc]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.sc===AS.sc.id));
+}
+function setActive(ids,busy){
+  $$('#arSvg .ac').forEach(a=>{a.classList.toggle('act',ids.includes(a.dataset.c));a.classList.toggle('busy',busy&&ids.includes(a.dataset.c))});
+}
+function clearLit(){$$('#arSvg .ae').forEach(e=>{e.classList.remove('lit','on');[...e.classList].filter(c=>c.startsWith('k-')).forEach(c=>e.classList.remove(c))});AS.gPk.innerHTML=''}
+function focusScroll(id){
+  const sc=$('#arScroll');if(!id||sc.scrollWidth<=sc.clientWidth+4)return;
+  const r=CR[id],k=$('#arSvg').clientWidth/AR.W;sc.scrollTo({left:Math.max(0,(r.x+r.w/2)*k-sc.clientWidth/2),behavior:'smooth'});
+}
+function typeCmd(text){
+  const t=$('#arCmd');if(!t)return;clearInterval(AS.ty);const s='$ '+text,max=26;let n=0;
+  const show=k=>{const v=s.slice(0,k);t.textContent=(v.length>max?v.slice(0,max-1)+'…':v)+(k<s.length?'▌':'')};
+  if(RM){show(s.length);return}
+  AS.ty=setInterval(()=>{n+=2;show(n);if(n>=s.length)clearInterval(AS.ty)},24);
+}
+function loadScenario(sc,play){
+  AS.run++;AS.sc=sc;AS.i=-1;AS.stepDone=false;AS.playing=false;AS.S=sc.init();
+  clearLit();setActive([],false);drawArchState(false);renderNarr();renderX(null);renderDots();renderArInsp();
+  typeCmd(sc.cmd);
+  if(play){AS.playing=true;setTimeout(()=>{if(AS.sc===sc&&AS.i<0)playStep(0)},RM?100:700);renderDots()}
+}
+function arGo(i){
+  const N=AS.sc.steps.length;if(i<0||i>=N)return;
+  AS.playing=false;playStep(i);
+}
+function arTogglePlay(){
+  if(AS.playing){AS.playing=false;renderDots();return}
+  const N=AS.sc.steps.length;AS.playing=true;
+  if(AS.i<0||(AS.stepDone&&AS.i>=N-1)){loadScenario(AS.sc,true);return}
+  if(AS.stepDone)playStep(AS.i+1);else renderDots();
+}
+async function playStep(i){
+  const sc=AS.sc,st=sc.steps[i],tok=++AS.run,N=sc.steps.length;
+  AS.i=i;AS.stepDone=false;AS.S=stateAt(sc,i);AS.S.hot=[];
+  clearLit();setActive(st.act,true);drawArchState(false);renderNarr();renderDots();focusScroll(st.act[0]);
+  renderX(st,[],-1);
+  const xp=st.x?(async()=>{
+    const done=[];for(const k of st.x.hl){if(tok!==AS.run)return;renderX(st,done,k);sfx('hop',k);await sleep((st.fl.length?560:760)/AS.speed);done.push(k)}
+    if(tok===AS.run)renderX(st,done,-1)})():Promise.resolve();
+  await runFlows(st.fl,tok);
+  if(tok!==AS.run)return;
+  await xp;if(tok!==AS.run)return;
+  if(!st.fl.length&&!st.x)await sleep(900/AS.speed);
+  if(tok!==AS.run)return;
+  if(st.do)st.do(AS.S);
+  AS.stepDone=true;setActive(st.act,false);drawArchState(true);renderDots();
+  if(AS.playing){
+    await sleep(1100/AS.speed);if(tok!==AS.run)return;
+    if(i+1<N)playStep(i+1);else{AS.playing=false;renderDots();if(sc.id==='apply'&&!AS.praised){AS.praised=true;toast('Nicely traced. Try the next scenario above.')}}
+  }
+}
+async function runFlows(fl,tok){
+  let i=0;
+  while(i<fl.length){
+    const grp=[fl[i]];let j=i+1;while(j<fl.length&&fl[j].p){grp.push(fl[j]);j++}
+    await Promise.all(grp.map(f=>doFlow(f,tok)));if(tok!==AS.run)return;i=j;
+  }
+}
+async function doFlow(f,tok){
+  const E=EDG[f.e],el=edgeEl(f.e),pts=f.r?E.pts.slice().reverse():E.pts;
+  [...el.classList].filter(c=>c.startsWith('k-')).forEach(c=>el.classList.remove(c));
+  el.classList.remove('lit');el.classList.add('on',KCLS[f.k]);
+  await aTravel(rpath(pts,14),f.k,f.l,tok);
+  if(tok!==AS.run)return;
+  el.classList.remove('on');el.classList.add('lit');
+  const tgt=f.r?E.from:E.to;
+  if(/^rp\d_\d$/.test(f.e)||/^cp\d_\d$/.test(f.e)){const n=+f.e[2],s=+f.e[4];const p=AS.S.pods.find(p=>p.node===n&&p.slot===s);if(p&&!f.r){const e=AS.gPods.querySelector(`[data-n="${p.name}"]`);if(e){e.classList.add('bump');setTimeout(()=>e.classList.remove('bump'),420)}}}
+  const ce=$(`#arSvg .ac[data-c="${tgt}"]`);if(ce){ce.classList.remove('hit');void ce.getBBox();}
+}
+function aTravel(d,kind,label,tok){
+  return new Promise(res=>{
+    const path=svgEl('path',{d,fill:'none'},AS.gPk),L=path.getTotalLength();
+    const grp=svgEl('g',{class:'pkt-glow '+KCLS[kind],style:'color:var(--kc)'},AS.gPk);
+    const trail=[0,1,2,3,4].map(i=>svgEl('circle',{r:7.5-i,fill:'currentColor',opacity:.5-i*.09},grp));
+    const head=svgEl('circle',{r:8.5,fill:'var(--panel)',stroke:'currentColor','stroke-width':4},grp);
+    const chip=svgEl('g',{class:'pk-chip '+KCLS[kind]},AS.gPk),cr=svgEl('rect',{rx:10,height:21,y:-11},chip),ct=svgEl('text',{y:4},chip);ct.textContent=label||'';
+    const bw=Math.max(40,(ct.getBBox().width||label.length*7)+16);cr.setAttribute('width',bw);cr.setAttribute('x',-bw/2);
+    const dur=clamp(L*2.6,600,1700)/AS.speed*(RM?.6:1),t0=performance.now();
+    const at=u=>path.getPointAtLength(L*clamp(u,0,1));
+    (function f(now){
+      if(tok!==AS.run){grp.remove();chip.remove();path.remove();return res()}
+      const u=clamp((now-t0)/dur,0,1),e=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2,q=at(e);
+      head.setAttribute('cx',q.x);head.setAttribute('cy',q.y);
+      trail.forEach((c,i)=>{const z=at(e-(i+1)*.03*Math.min(1,400/L*3));c.setAttribute('cx',z.x);c.setAttribute('cy',z.y)});
+      const cx=clamp(q.x,bw/2+6,AR.W-bw/2-6),cy=q.y<40?q.y+26:q.y-24;
+      chip.setAttribute('transform',`translate(${cx} ${cy})`);
+      if(u<1)requestAnimationFrame(f);else{grp.remove();chip.remove();path.remove();res()}
+    })(t0);
+  });
+}
+function archCommand(raw){
+  const s=raw.trim().replace(/\s+/g,' ');if(!s)return;
+  const m=[[/^kubectl apply|^kubectl create/,'apply'],[/^kubectl scale/,'scale'],[/^kubectl delete pod/,'delete'],[/^kubectl get (pods?|po)\b/,'get'],[/^kubectl logs|^kubectl exec/,'logs'],[/^curl\b/,'ext'],[/heartbeat|lease|^kubelet/,'hb']].find(([r])=>r.test(s));
+  if(!m){toast('Try one of the scenario cards below the box');return}
+  const sc=SCEN.find(x=>x.id===m[1]);
+  if(m[1]==='scale'&&!/--replicas[= ]5\b/.test(s))toast('This simulation scales to 5 replicas');
+  if(m[1]==='delete'&&!/web-x7m2/.test(s))toast('Simulating the delete of web-x7m2');
+  $('#arIn').value=sc.cmd;loadScenario(sc,true);
+}
+function initArch(){
+  if(!AS.built){buildArchUI();AS.built=true;loadScenario(AS.sc,false)}
+  else{drawArchState(false);renderDots()}
+}
+hooks.arch=initArch;
+
+/* =================== CAMPAIGN =================== */
+const LINES=[
+ {id:'k8s',n:'Kubernetes City line',sub:'Nodes, Pods, Services and packet roads',cls:'',tag:'k8s',tn:'Kubernetes City'},
+ {id:'argo',n:'GitOps Railway line',sub:'Git is the timetable, Argo CD drives the train',cls:'argo',tag:'argo',tn:'GitOps Railway'},
+ {id:'helm',n:'Helm Factory line',sub:'Charts, values and release history',cls:'helm',tag:'helm',tn:'Helm Factory'},
+ {id:'junc',n:'Junction',sub:'Where the three lines meet',cls:'junc',tag:'junc',tn:'Junction'}];
+const MS=[
+ {id:'living-cluster',line:'k8s',t:'Living Cluster',lv:'Beginner',min:15,play:true,sum:'Scale out, lose a worker in the middle of the night shift, and heal the cluster while requests keep flying. Follow every request on the trace line.'},
+ {id:'scale-out',line:'k8s',t:'Scale-out Sprint',lv:'Beginner',min:8,sum:'Scale a one-replica web tier to four and prove that traffic spreads across both worker islands.'},
+ {id:'packet-patrol',line:'k8s',t:'Packet Patrol',lv:'Beginner',min:10,sum:'Trace requests through DNS, the Service and its EndpointSlice, then break readiness and watch endpoints drain.'},
+ {id:'rolling-update',line:'k8s',t:'Rolling Update Bridge',lv:'Intermediate',min:12,sum:'Roll nginx 1.27 to 1.28, ship a bad image, observe the stalled rollout and undo it.'},
+ {id:'selector-mismatch',line:'k8s',t:'Incident: Dark Storefront',lv:'Intermediate',min:10,boss:true,sum:'The api Service returns errors although every Pod is Running. Diagnose and fix it from evidence.'},
+ {id:'first-sync',line:'argo',t:'First Train to Production',lv:'Beginner',min:12,sum:'Compare Git with the cluster, sync an Argo CD Application with ordered sync waves and verify health separately from sync.'},
+ {id:'drift-self-heal',line:'argo',t:'Drift Patrol',lv:'Intermediate',min:12,sum:'Cause live drift with kubectl, compare manual and self-healing policies and survive a repository outage.'},
+ {id:'git-change-prune',line:'argo',t:'Timetable Change',lv:'Intermediate',min:15,sum:'Change desired state through Git, let auto-sync deliver it, then delete a manifest and see why pruning is a separate decision.'},
+ {id:'render-values',line:'helm',t:'Values Assembly Line',lv:'Beginner',min:12,sum:'Render a chart, layer values files and --set overrides, trace where each value came from and install the release.'},
+ {id:'upgrade-rollback',line:'helm',t:'Release Line Recall',lv:'Intermediate',min:12,sum:'Upgrade a release, ship a bad image through Helm, read release history and roll back.'},
+ {id:'chart-to-cluster',line:'junc',t:'Chart to Cluster',lv:'Advanced',min:15,sum:'Follow a Helm chart stored in Git through Argo CD into Kubernetes and discover why no Helm release exists.'},
+ {id:'sandbox',line:'junc',t:'Open Sandbox',lv:'Beginner',min:30,sum:'Three nodes, a workspace with manifests and a chart, and a Git repository watched by a manual Argo CD Application.'}];
+P.sel='living-cluster';
+const done=id=>P.done[id]!=null;
+function lockInfo(m){
+  const L=MS.filter(x=>x.line===m.line),i=L.indexOf(m);
+  if(m.line==='junc'){const ok=['k8s','argo','helm'].every(l=>MS.some(x=>x.line===l&&done(x.id)));return ok?null:'Opens when you have finished a stop on each of the three lines.'}
+  if(i===0)return m.line==='k8s'?null:(done('packet-patrol')?null:'Finish Packet Patrol on the Kubernetes line first.');
+  return done(L[i-1].id)?null:'Finish '+L[i-1].t+' first.';
+}
+const status=m=>done(m.id)?'done':lockInfo(m)?'lock':'cur';
+function renderCampaign(){
+  $('#lines').innerHTML=LINES.map(l=>{
+    const L=MS.filter(m=>m.line===l.id),n=L.filter(m=>done(m.id)).length;let firstCur=true;
+    return `<section class="line ${l.cls}" aria-label="${l.n}"><div class="line-h"><h3>${l.n}</h3><span class="sub">${l.sub}</span><span class="cnt">${n} of ${L.length}</span></div><div class="stops">${L.map(m=>{
+      let s=status(m);if(s==='cur'){if(firstCur)firstCur=false;else s='lock'}
+      const inner=s==='done'?ico('check','ic'):s==='lock'?ico('lock','ic'):ico(m.boss?'bell':'play','ic');
+      return `<button class="stop ${s} ${P.sel===m.id?'sel':''}" data-m="${m.id}" aria-label="${esc(m.t)}, ${s==='done'?'finished':s==='lock'?'locked':'ready'}"><span class="dot">${inner}</span><span class="nm">${esc(m.t)}</span><span class="mt">${m.min} min${m.boss?' · incident':''}</span>${s==='done'?stars(P.done[m.id]):''}</button>`}).join('')}</div></section>`}).join('');
+  $$('.stops').forEach(st=>{
+    const c=$('.stop.cur',st);if(!c)return;
+    const run=Math.max(70,c.offsetLeft+c.offsetWidth/2-14);
+    const tr=document.createElement('span');tr.className='train';tr.style.setProperty('--run',run+'px');st.appendChild(tr);
+  });
+  const d=done('living-cluster');
+  $('#resume').innerHTML=d?`<div>${ico('trophy','ic')}</div><div><b>Living Cluster cleared</b><span>Scale-out Sprint is next. In the build it plays like this level.</span></div><button class="btn" data-go="trace">${ico('route')}Review traces</button><button class="btn go" data-act="start">${ico('replay')}Replay shift</button>`
+   :`<div style="color:var(--k8s)">${ico('bell','ic')}</div><div><b>Tonight's shift: Living Cluster</b><span>7 objectives · lose a worker, keep the site up · about 6 minutes</span></div><button class="btn go lg" data-act="start">${ico('play')}Start the shift</button>`;
+  const m=MS.find(x=>x.id===P.sel),ln=LINES.find(l=>l.id===m.line),lk=lockInfo(m);
+  $('#brief').innerHTML=`<span class="tag ${ln.tag}">${ln.tn}</span><h2>${esc(m.t)}</h2><p>${esc(m.sum)}</p>
+   <div class="facts"><span class="chip">${m.lv}</span><span class="chip">${m.min} min</span>${done(m.id)?`<span class="chip">${stars(P.done[m.id])}</span>`:'<span class="chip">Up to 3 stars</span>'}</div>
+   <div class="rules"><div>${ico('heart','ic')}<span>Three hearts of error budget. Risky commands cost one.</span></div><div>${ico('target','ic')}<span>Call the Pod before a request flies for bonus XP.</span></div><div>${ico('route','ic')}<span>Every request leaves a trail on the trace line.</span></div></div>
+   ${m.play?`<button class="btn go lg block" style="width:100%" data-act="start">${ico('play')}${done(m.id)?'Replay the shift':'Start the shift'}</button>`:lk?`<button class="btn lg" style="width:100%" disabled>${ico('lock')}Locked</button><p style="margin-top:10px;font-size:13.5px">${esc(lk)}</p>`:`<button class="btn lg" style="width:100%" disabled>Playable in the full build</button><p style="margin-top:10px;font-size:13.5px">This prototype ships one complete level: Living Cluster.</p>`}`;
+  const dq=[['Send 5 requests','req',5],['Call 2 Pods correctly','pred',2],['Finish a shift on a full budget','flaw',1]];
+  $('#dq').innerHTML=dq.map(([t,k,n])=>{const v=Math.min(n,P.daily[k]);return `<li><span style="color:${v>=n?'var(--ok)':'var(--faint)'}">${ico(v>=n?'check':'target','ic')}</span><span>${t}</span><span class="xpnum">${v}/${n}</span><div class="bar" style="--w:${v/n*100}%"><i></i></div></li>`}).join('');
+  if(!P.dailyPaid&&dq.every(([,k,n])=>P.daily[k]>=n)){P.dailyPaid=true;setTimeout(()=>{addXP(40);toast('Daily quest complete');confetti(40)},400)}
+  const r=rankOf(P.xp);$('#rl').innerHTML=RANKS.map((x,i)=>`<span class="r ${i===r?'on':''}">${x[0]}</span>`).join('<span style="color:var(--faint)">›</span>');
+  renderBadges();
+}
+$('#lines').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;sfx('click');P.sel=b.dataset.m;renderCampaign()});
+function startLevel(){if(!G.ready||G.done||G.over)resetGame();show('play')}
+document.addEventListener('click',e=>{if(e.target.closest('[data-act="start"]')){sfx('click');startLevel()}});
+hooks.campaign=renderCampaign;
+
+/* =================== TRACE LAB =================== */
+const SEED=[[1,'web-4glq','w1','10.244.1.7',1],[2,'web-x7m2','w1','10.244.1.8',1],[3,'web-k9d3','w2','10.244.2.4',1],[4,'web-4glq','w1','10.244.1.7',0],[5,'web-p2wz','w2','10.244.2.9',1],[6,'web-x7m2','w1','10.244.1.8',0]]
+ .map(([id,name,node,ip,ok])=>mkTrace(id,{name,node,ip},!!ok,3));
+const LAB={tr:null,sel:4,raf:0,TV:null};
+function rowHTML(t,sel){
+  const parts=t.ok?[2,.4,1,t.podMs,2]:[2,.4,1,18,0],sum=parts.reduce((a,b)=>a+b,0);
+  return `<button class="row ${t.ok?'':'bad'} ${sel?'sel':''}" data-lt="${t.seed?'s':'g'}${t.id}"><span class="id">${t.id}</span><span class="ti">${esc(t.pod)} · ${t.nodeName}</span><span></span><span class="mini">${parts.filter(x=>x>0).map(x=>`<i style="flex:${x/sum*100}"></i>`).join('')}</span></button>`;
+}
+SEED.forEach(t=>t.seed=true);
+function renderLab(){
+  const mine=G.traces||[];
+  if(!LAB.tr)LAB.tr=mine.length?mine[mine.length-1]:SEED[3];
+  LAB.sel=LAB.tr.ok?4:4;
+  $('#blist').innerHTML=`<h3>Your requests <span class="xpnum">${mine.length}</span></h3>${mine.length?mine.slice().reverse().map(t=>rowHTML(t,t===LAB.tr)).join(''):'<p style="padding:6px 10px 10px;color:var(--faint);font-size:13.5px">None yet. Play Living Cluster and your trains show up here.</p>'}<h3 style="margin-top:8px">Sample traces <span class="xpnum">${SEED.length}</span></h3>${SEED.map(t=>rowHTML(t,t===LAB.tr)).join('')}`;
+  renderLabDetail();
+}
+function renderLabDetail(){
+  const t=LAB.tr;cancelAnimationFrame(LAB.raf);
+  const parts=t.ok?[['DNS lookup',2],['Service lookup',.4],['kube-proxy rule',1],[t.pod,t.podMs],['Return path',2]]:[['DNS lookup',2],['Service lookup',.4],['kube-proxy rule',1],[t.pod,5000]],tot=parts.reduce((a,b)=>a+b[1],0);
+  let off=0;const wf=parts.map(([n,v],i)=>{const o=off;off+=v;const fail=!t.ok&&i===3;
+    return `<div class="wf-r ${fail?'fail':''}"><span>${esc(n)}</span><span class="b"><i style="left:${o/tot*100}%;width:${Math.max(1.5,v/tot*100)}%"></i></span><span class="n">${v<1?'<1':v} ms</span></div>`}).join('');
+  $('#detail').innerHTML=`<h2>${t.seed?'Sample ':''}Request #${t.id} · ${t.ok?'200 OK':'timed out'}</h2><p class="sub">GET http://web → ${esc(t.pod)} on ${t.nodeName}${t.ok?' in '+t.total+' ms':', no reply after 5000 ms'}</p>
+   <div class="tl-wrap"><div class="tl" id="tlLab"></div></div>
+   <div class="scrub"><button class="btn sm" id="labPlay">${ico('play')}Play</button><input type="range" id="labRange" min="0" max="500" value="500" aria-label="Scrub through the request"><span class="xpnum" id="labAt">end</span></div>
+   <div class="lab2"><div><div class="card-h" style="margin-top:16px">Where the time went</div><div class="wf" style="margin-top:0">${wf}</div></div><div class="pass" id="passLab" style="margin-top:16px"></div></div>
+   <div class="insp" id="insp"></div>`;
+  LAB.TV=new TraceView($('#tlLab'),i=>{LAB.sel=i;LAB.TV.pick(i);renderInsp();grant('tracer')});
+  LAB.TV.set(t);labSet(5);if(!t.ok)LAB.sel=4;LAB.TV.pick(LAB.sel);renderInsp();
+}
+const labSet=p=>{LAB.TV.update(p);setPass($('#passLab'),LAB.tr,p);$('#labRange').value=Math.round(p*100);$('#labAt').textContent=p>=5-1e-6?'end':'hop '+(Math.floor(p)+1)+' of 6'};
+function renderInsp(){
+  const i=LAB.sel,h=HOPS[i],I=STN_INFO[i],t=LAB.tr;
+  $('#insp').innerHTML=`<h4>${ico(h.ic,'ic')}Station ${i+1}: ${esc(i===4?t.pod:h.n)}</h4><p>${esc(I.what)}</p><div><div class="l">Look for it yourself</div><code>${esc(I.cmd)}</code></div><div><div class="l">When it breaks</div><p>${esc(I.fail)}</p></div>`;
+}
+$('#blist').addEventListener('click',e=>{
+  const b=e.target.closest('[data-lt]');if(!b)return;sfx('click');const k=b.dataset.lt,id=+k.slice(1);
+  LAB.tr=(k[0]==='s'?SEED:G.traces).find(t=>t.id===id)||LAB.tr;renderLab();
+});
+$('#detail').addEventListener('input',e=>{if(e.target.id==='labRange'){cancelAnimationFrame(LAB.raf);labSet(+e.target.value/100)}});
+$('#detail').addEventListener('click',e=>{
+  if(!e.target.closest('#labPlay'))return;sfx('click');cancelAnimationFrame(LAB.raf);
+  const t0=performance.now(),D=(RM?2500:5200)/G.speed;
+  (function f(now){const u=clamp((now-t0)/D,0,1);const p=u*5;labSet(p);const i=Math.floor(p);if(i!==LAB._i){LAB._i=i;sfx('hop',i)}if(u<1)LAB.raf=requestAnimationFrame(f)})(t0);
+});
+hooks.trace=()=>{LAB.tr=null;renderLab()};
+
+/* =================== PAGER RUSH (drill) =================== */
+const SCN=[
+ {pg:'Pods stuck in Pending',ev:'web-7f9c   0/1   Pending   0   4m\n(no events shown yet)',q:'web-7f9c has been Pending for 4 minutes. What do you run first?',o:['kubectl describe pod web-7f9c','kubectl delete node worker-02','kubectl scale deployment web --replicas=0'],why:'The Events section at the bottom of describe says why scheduling failed, for example Insufficient cpu.'},
+ {pg:'CrashLoopBackOff',ev:'web-2k4n   0/1   CrashLoopBackOff   6 (45s ago)',q:'The container restarts every few seconds. Where do you look?',o:['kubectl logs web-2k4n --previous','kubectl drain worker-01','kubectl get nodes'],why:'--previous prints the logs of the container that just died. That is where the crash message is.'},
+ {pg:'Service with no endpoints',ev:'kubectl get endpoints api\napi   <none>',q:'Every api Pod is Running, yet the Service has no endpoints. What do you check?',o:['kubectl describe svc api','kubectl rollout restart deployment api','kubectl delete svc api'],why:'Compare the Service\'s Selector with the Pod labels. A mismatch leaves the endpoint list empty.'},
+ {pg:'ImagePullBackOff',ev:'Failed to pull image "nginx:1.277": not found',q:'The tag has a typo. Which command fixes the Deployment?',o:['kubectl set image deployment/web web=nginx:1.27','kubectl scale deployment web --replicas=10','kubectl drain worker-01'],why:'Setting the image to a tag that exists triggers a fresh rollout. More replicas would only repeat the failure.'},
+ {pg:'Bad rollout',ev:'deployment web: 2 of 4 updated\nnew Pods failing readiness',q:'The new version is failing and users see errors. Fastest safe move?',o:['kubectl rollout undo deployment/web','kubectl delete deployment web','kubectl cordon worker-01'],why:'rollout undo returns to the previous ReplicaSet, which was healthy. Deleting the Deployment makes it worse.'},
+ {pg:'Node NotReady',ev:'worker-03   NotReady   41d',q:'worker-03 is gone and its Pods must run elsewhere. What do you run?',o:['kubectl drain worker-03 --ignore-daemonsets','kubectl cordon worker-03','kubectl delete pod --all'],why:'Drain evicts the workloads. Cordon only stops new Pods from landing and leaves the broken ones in place.'},
+ {pg:'OOMKilled',ev:'Last State: Terminated\nReason: OOMKilled (exit 137)',q:'The container keeps getting OOMKilled. What changes?',o:['kubectl set resources deployment/web --limits=memory=512Mi','kubectl scale deployment web --replicas=1','kubectl cordon worker-01'],why:'OOMKilled means the memory limit is lower than what the process needs. Raise the limit or fix the leak.'},
+ {pg:'Argo CD says OutOfSync',ev:'shop   OutOfSync   Healthy\nlive replicas: 5, Git says: 3',q:'Someone scaled production by hand. Return it to what Git declares.',o:['argocd app sync shop','argocd app delete shop','kubectl edit deployment web'],why:'Sync re-applies the manifests from Git, so the cluster matches the declared state again.'}];
+const D={n:0,i:0,score:0,streak:0,xp:0,hearts:3,list:[],busy:false,tm:0,anim:null};
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function drillIntro(){
+  clearTimeout(D.tm);if(D.anim)D.anim.cancel();
+  $('#drill').innerHTML=`<div class="panel q" style="text-align:center;padding:36px 24px"><div style="color:var(--bad);display:grid;place-items:center">${ico('bell','ic" style="width:44px;height:44px')}</div><h2 style="margin-top:12px">Pager Rush</h2><p style="color:var(--muted);margin:10px auto 22px;max-width:46ch">Six alerts. Twelve seconds each. Pick the command you would run first. Streaks add bonus XP and wrong calls cost error budget.</p><button class="btn go lg" id="rushGo">${ico('play')}Start the rush</button></div>`;
+}
+function drillQ(){
+  const s=D.list[D.i];D.busy=false;
+  const opts=shuffle(s.o.map((c,k)=>({c,ok:k===0})));
+  $('#drill').innerHTML=`<div class="drill-top"><span class="chip">${D.i+1} of ${D.n}</span><div class="timer" aria-hidden="true"><i id="tmr"></i></div><span class="hearts" aria-label="${D.hearts} hearts left">${[0,1,2].map(i=>`<svg viewBox="0 0 24 24" class="${i>=D.hearts?'lost':''}"><use href="#i-heart"/></svg>`).join('')}</span><span class="combo">${D.streak>1?'🔥'+D.streak:''}</span></div>
+   <div class="panel q"><div class="pg">${ico('bell','ic')}<h2>${esc(s.pg)}</h2></div><div class="ev">${esc(s.ev)}</div><p style="margin-bottom:12px;font-weight:600">${esc(s.q)}</p>
+   <div class="opts-d">${opts.map((o,k)=>`<button class="od" data-ok="${o.ok?1:0}"><kbd>${k+1}</kbd><span>${esc(o.c)}</span></button>`).join('')}</div><div id="why"></div></div>`;
+  D.anim=$('#tmr').animate([{transform:'scaleX(1)'},{transform:'scaleX(0)'}],{duration:12000,fill:'forwards',easing:'linear'});
+  D.tm=setTimeout(()=>drillAnswer(null),12000);
+}
+function drillAnswer(btn){
+  if(D.busy)return;D.busy=true;clearTimeout(D.tm);if(D.anim)D.anim.pause();
+  const s=D.list[D.i],ok=btn&&btn.dataset.ok==='1';
+  $$('.od').forEach(b=>{b.disabled=true;if(b.dataset.ok==='1')b.classList.add('ok')});
+  if(ok){D.score++;D.streak++;const x=10+2*(D.streak-1);D.xp+=x;addXP(x,btn);sfx('ok')}
+  else{if(btn)btn.classList.add('no');D.streak=0;D.hearts--;sfx('bad')}
+  $('#why').innerHTML=`<div class="why"><b>${ok?'Right.':btn?'Not that one.':'Time is up.'}</b> ${esc(s.why)}</div><div style="margin-top:12px;text-align:right"><button class="btn go" id="rushNext">${D.i+1>=D.n||D.hearts<=0?'See results':'Next alert'}</button></div>`;
+  $('#rushNext').focus();
+}
+function drillEnd(){
+  if(D.score>=5)grant('rush');
+  $('#drill').innerHTML=`<div class="panel q" style="text-align:center;padding:32px 24px"><h2>${D.hearts<=0?'Out of error budget':'Rush complete'}</h2><div class="bigstars">${stars(D.score>=5?3:D.score>=3?2:D.score>=1?1:0,'bigstars')}</div><div class="xps"><span class="tag ok">${D.score} of ${D.n} correct</span><span class="tag gold">+${D.xp} XP</span></div><p style="color:var(--muted);max-width:46ch;margin:0 auto 20px">${D.score>=5?'Calm hands on call. That is a Rush hour badge.':'Every miss came with its reason. Run it again and the same alerts will feel easier.'}</p><div class="macts"><button class="btn go lg" id="rushGo">${ico('replay')}Go again</button><button class="btn ghost" data-go="campaign">Back to the map</button></div></div>`;
+  confetti(D.score>=5?60:0);
+}
+$('#drill').addEventListener('click',e=>{
+  if(e.target.closest('#rushGo')){D.n=6;D.i=0;D.score=0;D.streak=0;D.xp=0;D.hearts=3;D.list=shuffle(SCN).slice(0,6);sfx('click');drillQ();return}
+  if(e.target.closest('#rushNext')){D.i++;if(D.i>=D.n||D.hearts<=0)drillEnd();else drillQ();return}
+  const b=e.target.closest('.od');if(b&&!b.disabled)drillAnswer(b);
+});
+addEventListener('keydown',e=>{
+  if($('#s-drill').hidden||e.target.closest('input'))return;
+  const b=$$('.od')[+e.key-1];if(b&&!b.disabled&&!D.busy){drillAnswer(b)}
+});
+hooks.drill=drillIntro;
+hooks.play=()=>{if(!G.ready)resetGame()};
+
+/* =================== BOOT =================== */
+renderMe();renderBadges();
+show((location.hash.slice(1))||'campaign');
+})();
+</script>
+
+</body>
+</html>
