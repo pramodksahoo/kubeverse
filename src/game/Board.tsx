@@ -10,7 +10,7 @@ function Slab({ x, y, w, h, r = 18 }: { x: number; y: number; w: number; h: numb
   return <><rect className="b-tile-side" x={x} y={y + 10} width={w} height={h} rx={r} /><rect className="b-tile-top" x={x} y={y} width={w} height={h} rx={r} /></>
 }
 
-function Cube() {
+export function Cube() {
   const h = 23, d = 13, w = 22.6, c = 11.5
   const P = (a: number[][]) => a.map(p => p.join(',')).join(' ')
   const st = { stroke: 'var(--bg)', strokeOpacity: 0.4, strokeWidth: 1, strokeLinejoin: 'round' as const }

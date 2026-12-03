@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { HashRouter, Link, NavLink, Route, Routes } from 'react-router-dom'
 import Atlas, { MissionIndex, WorldIndex } from './ui/Atlas'
@@ -24,7 +24,9 @@ import './styles/night.css'
 import './styles/classic.css'
 import { toggleTheme, useTheme } from './theme'
 
-const NAV: [string, string, IconName][] = [['/', 'Campaign', 'compass'], ['/play', 'Play', 'term'], ['/trace', 'Trace Lab', 'route'], ['/rush', 'Pager Rush', 'zap']]
+const Architecture = lazy(() => import('./game/screens/Architecture'))
+
+const NAV: [string, string, IconName][] = [['/', 'Campaign', 'compass'], ['/play', 'Play', 'term'], ['/trace', 'Trace Lab', 'route'], ['/architecture', 'Architecture', 'cluster'], ['/rush', 'Pager Rush', 'zap']]
 
 function Me() {
   const p = useProfile()
@@ -94,6 +96,8 @@ function Shell({ children }: { children: ReactNode }) {
   </div>
 }
 
+const Loading = () => <main className="wrap screen" id="main" tabIndex={-1} aria-busy="true"><p className="muted">Loading…</p></main>
+
 const classic = (el: ReactNode) => <div className="classic">{el}</div>
 
 function App() {
@@ -104,6 +108,7 @@ function App() {
       <Route path="/play" element={<Play />} />
       <Route path="/trace" element={<TraceLab />} />
       <Route path="/rush" element={<Rush />} />
+      <Route path="/architecture" element={<Suspense fallback={<Loading />}><Architecture /></Suspense>} />
       <Route path="/atlas" element={classic(<Atlas />)} />
       <Route path="/missions" element={classic(<MissionIndex />)} />
       <Route path="/world/:world" element={classic(<WorldIndex />)} />
