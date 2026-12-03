@@ -13,7 +13,7 @@ test('atlas and direct mission load only project assets', async ({ page, baseURL
     if (url.protocol === 'data:' || url.protocol === 'blob:') return;
     if (url.origin !== root.origin || !url.pathname.startsWith(root.pathname)) failures.push(request.url());
   });
-  await page.goto('./');
+  await page.goto('#/atlas');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Operate a living platform');
   await capture(page, info, 'atlas');
   await open(page, mission);
@@ -23,7 +23,7 @@ test('atlas and direct mission load only project assets', async ({ page, baseURL
 });
 
 for (const theme of ['dark', 'light'] as const) {
-  for (const [name, path] of [['atlas', './'], ['mission stage', mission], ['practice', '#/practice']]) {
+  for (const [name, path] of [['atlas', '#/atlas'], ['mission stage', mission], ['practice', '#/practice']]) {
     test(`${name} meets automated WCAG A and AA checks in the ${theme} theme`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: theme });
       await page.goto(path);

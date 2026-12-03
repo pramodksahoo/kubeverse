@@ -32,3 +32,18 @@ City, Railway and Factory blocks use `--w-*` tokens. Block tops stay pastel in b
 
 ## D9. Logo build pipeline
 The mark is defined once in `src/brand/mark.ts` and rendered by `src/brand/svg.ts` for both the React `<Logo>` and the exported files, so the header and `public/brand/` cannot drift. The spec geometry was tuned by eye (stroke 5, rings r 3.8) so the junction stays readable; below 20px a small variant drops the rings and thickens the stroke. The wordmark is outlined from Unbounded 700 at build time with `opentype.js` (dev only) so exported SVGs need no font. `favicon.ico` is written by hand as PNG entries (16/32/48) to avoid another dependency. Assets are regenerated with `node scripts/brand/export.mjs`, which reads colours from `tokens.css`.
+
+## D10. Night shift as a pure frames reducer
+`src/game/shift.ts` is a pure function `run(state, command, call?) → Frame[]`; each frame carries the next state snapshot, effects (request, control-plane flight, incident, heart, XP, badge…) and terminal lines. Play persists the final state first, then animates frame by frame, so a reload mid-animation resumes from the true model state and every animation is a projection of a real effect. The `$ cmd` echo is its own frame so it prints before the animation. Award effects (XP, badges, daily quest) still apply when the screen unmounts mid-animation; only the visuals are skipped. Draining or cordoning any healthy node during the incident costs a heart (the reference only checked worker-02).
+
+## D11. Shift in sessionStorage, profile in localStorage
+The shift (`kubeverse:v2:shift`) is tab-lifetime state like mission journals (AGENTS.md). The profile (`kv-profile-v1`: XP, stars, badges, streak, daily quest) is the one localStorage exception named by the brief (D2); Settings offers "Reset progress" for it and "Reset tab session" for the rest. When storage is blocked the game keeps running and says a reload starts over.
+
+## D12. Shell and routes
+`/` is the Campaign (alias `/campaign`); `/play`, `/trace`, `/rush` are the new screens. The previous Atlas moved to `/atlas`; `/missions`, `/world/:world`, `/mission/:id`, `/practice`, `/tokens` are unchanged and wrapped in `.classic`. The Architecture tab is added with its screen in Phase 4 rather than shown as a dead tab. Header height is measured into `--top-h` so the legacy stage still fills the viewport. Theme button labels ("Use light theme" / "Use dark theme") and the "KubeVerse home" logo link are kept for existing tests and screen readers.
+
+## D13. Light-theme contrast adjustments
+axe on the new screens found light-theme text slightly under 4.5:1 on `--bg2` and tinted surfaces. Light `--faint` #5C6F90 → #566A8B, `--k8s` #1D63D6 → #1856BE, `--bad` #CF2A4A → #C42645. Dark theme unchanged.
+
+## D14. Pager Rush timer
+The reference animates the 12-second bar with WAAPI. The port shows a once-per-second countdown (bar plus "Ns" text) driven by the same timer that ends the question, so it stays truthful with reduced motion and for screen readers. Keys 1–3 answer; they are ignored while focus is in a text field.

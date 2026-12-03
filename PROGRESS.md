@@ -45,15 +45,17 @@ Phase 1 gate evidence: `npm run lint` and `npm run typecheck` clean; unit 31 pas
 Phase 2 gate evidence: lint and typecheck clean; unit 31 passed; content 14 passed; build OK; `npx playwright test` 172 passed (1.8m). Snapshots reviewed by eye at every size in both themes.
 
 ## Phase 3: App shell and the game experience
-- [ ] 3.1 Profile store (`kv-profile-v1`, XP, ranks, badges, stars, migration, reset) + unit tests
-- [ ] 3.2 Shell (top bar, five tabs, rank/XP, streak, theme, sound) + restyled existing routes
-- [ ] 3.3 Campaign metro map (four lines, all 12 missions, tonight's shift, daily quest, badges, ranks)
-- [ ] 3.4 Play board game model + board, deck, terminal, HUD, predict, win/lose
-- [ ] 3.5 Packet trace line + passport
-- [ ] 3.6 Trace Lab
-- [ ] 3.7 Pager Rush
-- [ ] 3.8 Mission stage completion awards stars to the profile
-- [ ] 3.9 Gate: Campaign → play to end → XP + badge → reload keeps progress; no overlap/h-scroll at 1440/1024/768/390
+- [x] 3.1 Profile store (`kv-profile-v1`, XP, ranks, badges, stars, migration, reset) + unit tests
+- [x] 3.2 Shell (top bar, four tabs now and Architecture in Phase 4 (D12), rank/XP, streak, theme, sound) + restyled existing routes
+- [x] 3.3 Campaign metro map (four lines, all 12 missions, tonight's shift, daily quest, badges, ranks)
+- [x] 3.4 Play board game model + board, deck, terminal, HUD, predict, win/lose
+- [x] 3.5 Packet trace line + passport
+- [x] 3.6 Trace Lab
+- [x] 3.7 Pager Rush
+- [x] 3.8 Mission stage completion awards stars to the profile
+- [x] 3.9 Gate: Campaign → play to end → XP + badge → reload keeps progress; no overlap/h-scroll at 1440/1024/768/390
+
+Phase 3 gate evidence: lint and typecheck clean; unit 53 passed; content validation OK; build OK; `npx playwright test` 232 passed (3.2m, chromium + firefox + webkit + mobile), including the campaign → play (mid-incident reload) → 3 stars + XP → Trace Lab → new-tab persistence flow, axe on campaign/play/trace/rush in both themes, and zero horizontal overflow at 1440/1024/768/390. Fixed during the gate: light-theme contrast for `--faint`, `--k8s`, `--bad`; label/name mismatches; icon-only mobile nav links lacking names.
 
 ## Phase 4: Architecture simulator
 - [ ] 4.1 Typed data `src/data/architecture/*.ts`

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 
 const TOKENS = join('src', 'styles', 'tokens.css')
 // Per-element properties that components set inline (progress widths, line colours, pod shading).
-const LOCAL = new Set(['--ca', '--d', '--fill', '--kc', '--lc', '--p1', '--p2', '--p3', '--r', '--run', '--t', '--w', '--x'])
+const LOCAL = new Set(['--ca', '--d', '--fill', '--kc', '--lc', '--p1', '--p2', '--p3', '--r', '--run', '--t', '--top-h', '--w', '--x'])
 const COLOUR = /(?<![\w&/-])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b|\b(?:rgba?|hsla?)\(/g
 
 function files(dir: string): string[] {
