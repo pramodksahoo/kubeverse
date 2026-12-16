@@ -23,6 +23,12 @@ const container = z.strictObject({
   image,
   ports: z.array(z.strictObject({ containerPort: z.number().int().min(1).max(65535), protocol: z.literal('TCP').optional() })).max(1).optional(),
   resources: z.strictObject({ requests: z.strictObject({ cpu: quantity('m', 4000), memory: quantity('Mi', 8192) }) }).optional(),
+  livenessProbe: z.strictObject({
+    httpGet: z.strictObject({ path: z.string().regex(/^\/[\w./-]{0,60}$/), port: z.number().int().min(1).max(65535) }),
+    initialDelaySeconds: z.number().int().min(0).max(300).optional(),
+    periodSeconds: z.number().int().min(1).max(300).optional(),
+    failureThreshold: z.number().int().min(1).max(10).optional(),
+  }).optional(),
 })
 
 const deployment = z.strictObject({
@@ -55,11 +61,24 @@ const service = z.strictObject({
   }),
 })
 
+const resourceQuota = z.strictObject({
+  apiVersion: z.literal('v1'),
+  kind: z.literal('ResourceQuota'),
+  metadata,
+  spec: z.strictObject({
+    hard: z.strictObject({
+      pods: z.string().regex(/^[1-9]\d{0,2}$/, 'must be a whole number').transform(Number).optional(),
+      'requests.cpu': quantity('m', 64000).optional(),
+    }).refine(h => h.pods !== undefined || h['requests.cpu'] !== undefined, 'set pods or requests.cpu'),
+  }),
+})
+
 const namespace = z.strictObject({ apiVersion: z.literal('v1'), kind: z.literal('Namespace'), metadata: z.strictObject({ name }) })
 
 export type ResourceSpec =
   | { kind: 'Deployment'; name: string; namespace?: string; replicas: number; template: Template; wave: number }
   | { kind: 'Service'; name: string; namespace?: string; selector: string; port: number; targetPort: number; wave: number }
+  | { kind: 'ResourceQuota'; name: string; namespace?: string; pods?: number; cpu?: number; wave: number }
   | { kind: 'Namespace'; name: string; wave: number }
 
 const waveKey = 'argocd.argoproj.io/sync-wave'
@@ -74,7 +93,7 @@ function issues(error: z.ZodError) {
   return error.issues.map(i => (i.path.join('.') || 'document') + ' ' + i.message).join('; ').slice(0, 400)
 }
 
-export function parseManifests(text: string, source = 'manifest'): ResourceSpec[] {
+export function parseManifests(text: string, source = 'manifest', allowQuota = false): ResourceSpec[] {
   if (text.length > 16000) fail(source + ': file exceeds 16000 characters')
   const docs = parseAllDocuments(text, { schema: 'core', uniqueKeys: true, prettyErrors: true })
   if (!Array.isArray(docs)) fail(source + ': unsupported YAML stream')
@@ -96,7 +115,7 @@ export function parseManifests(text: string, source = 'manifest'): ResourceSpec[
       const c = spec.template.spec.containers[0]
       out.push({
         kind, name: m.name, namespace: m.namespace, replicas: spec.replicas, wave: wave(m),
-        template: { container: c.name, image: c.image, port: c.ports?.[0]?.containerPort ?? 80, cpu: c.resources?.requests.cpu ?? 200, memory: c.resources?.requests.memory ?? 128 },
+        template: { container: c.name, image: c.image, port: c.ports?.[0]?.containerPort ?? 80, cpu: c.resources?.requests.cpu ?? 200, memory: c.resources?.requests.memory ?? 128, ...(c.livenessProbe ? { liveness: true } : {}) },
       })
     } else if (kind === 'Service') {
       const parsed = service.safeParse(value)
@@ -104,12 +123,18 @@ export function parseManifests(text: string, source = 'manifest'): ResourceSpec[
       const { metadata: m, spec } = parsed.data
       const port = spec.ports[0]
       out.push({ kind, name: m.name, namespace: m.namespace, selector: spec.selector.app, port: port.port, targetPort: port.targetPort ?? port.port, wave: wave(m) })
+    } else if (kind === 'ResourceQuota') {
+      if (!allowQuota) fail(source + ': ResourceQuota is supported only with kubectl apply in this simulator, not through Git or Helm')
+      const parsed = resourceQuota.safeParse(value)
+      if (!parsed.success) fail(source + ': invalid ResourceQuota: ' + issues(parsed.error))
+      const { metadata: m, spec } = parsed.data
+      out.push({ kind, name: m.name, namespace: m.namespace, pods: spec.hard.pods, cpu: spec.hard['requests.cpu'], wave: wave(m) })
     } else if (kind === 'Namespace') {
       const parsed = namespace.safeParse(value)
       if (!parsed.success) fail(source + ': invalid Namespace: ' + issues(parsed.error))
       out.push({ kind, name: parsed.data.metadata.name, wave: -1 })
     } else {
-      fail(source + ': unsupported kind ' + (kind || '<missing>') + '. This profile supports Deployment, Service and Namespace.')
+      fail(source + ': unsupported kind ' + (kind || '<missing>') + '. This profile supports Deployment, Service, ResourceQuota and Namespace.')
     }
   }
   return out

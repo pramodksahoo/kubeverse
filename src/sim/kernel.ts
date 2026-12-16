@@ -9,7 +9,7 @@ import { check, type Since } from './rules'
 import { hex, stableStringify, SimError } from './util'
 import { missionById, type Mission } from '../content/catalog'
 
-export const faultKinds = z.enum(['disconnect', 'reconnect', 'readiness', 'readiness-clear', 'repo-down', 'repo-up', 'capacity', 'capacity-restore'])
+export const faultKinds = z.enum(['disconnect', 'reconnect', 'readiness', 'readiness-clear', 'repo-down', 'repo-up', 'capacity', 'capacity-restore', 'hang'])
 export type FaultKind = z.infer<typeof faultKinds>
 
 export const operation = z.discriminatedUnion('type', [
@@ -51,7 +51,7 @@ function setupWorld(m: Mission): World {
   }
   for (let i = 0; i < m.setup.ticks; i++) step(w)
   w.cwd = f.cwd ? (f.cwd.startsWith('/') ? f.cwd : workspace + '/' + f.cwd) : workspace
-  w.evidence = { reads: [], renders: 0, faults: [] }
+  w.evidence = { reads: [], renders: 0, faults: [], deletes: [] }
   w.requests = []
   return w
 }
@@ -117,6 +117,15 @@ export function injectFault(w: World, kind: FaultKind, target: string) {
         w.faults = w.faults.filter(f => !(f.kind === 'readiness' && f.target === id))
         event(w, 'kubernetes', 'FaultCleared', 'deploy/' + id, 'Readiness endpoint of ' + app + ' healthy again')
       }
+      return
+    }
+    case 'hang': {
+      const [ns, app] = target.includes('/') ? target.split('/') : ['default', target]
+      const victims = w.pods.filter(p => p.namespace === ns && p.app === app && p.phase === 'Running' && p.hung === null)
+      if (!victims.length) throw new SimError('No running Pods for ' + ns + '/' + app + ' to freeze')
+      for (const p of victims) p.hung = w.tick
+      remember('hang')
+      event(w, 'kubernetes', 'FaultInjected', 'deploy/' + ns + '/' + app, 'A deadlock froze ' + victims.length + ' container' + (victims.length === 1 ? '' : 's') + ' of ' + app + '. The processes are alive but no longer answer requests.')
       return
     }
     case 'repo-down': case 'repo-up': {

@@ -1,9 +1,10 @@
 /** Shared manifest text used by mission fixtures. Data only: no logic. */
 
-export const deployment = (name: string, image: string, replicas: number, opts: { port?: number; cpu?: number; wave?: number; label?: string } = {}) => `apiVersion: apps/v1
+export const deployment = (name: string, image: string, replicas: number, opts: { port?: number; cpu?: number; wave?: number; label?: string; liveness?: boolean; namespace?: string } = {}) => `apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: ${name}${opts.wave === undefined ? '' : `
+  name: ${name}${opts.namespace ? `
+  namespace: ${opts.namespace}` : ''}${opts.wave === undefined ? '' : `
   annotations:
     argocd.argoproj.io/sync-wave: "${opts.wave}"`}
 spec:
@@ -20,7 +21,12 @@ spec:
         - name: ${image.split(':')[0].split('/').pop()}
           image: ${image}
           ports:
-            - containerPort: ${opts.port ?? 80}
+            - containerPort: ${opts.port ?? 80}${opts.liveness ? `
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: ${opts.port ?? 80}
+            periodSeconds: 10` : ''}
           resources:
             requests:
               cpu: ${opts.cpu ?? 200}m
@@ -111,6 +117,7 @@ export const k8sRefs = {
   service: 'https://kubernetes.io/docs/concepts/services-networking/service/',
   nodes: 'https://kubernetes.io/docs/concepts/architecture/nodes/',
   eviction: 'https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/#taint-based-evictions',
+  quota: 'https://kubernetes.io/docs/concepts/policy/resource-quotas/',
   probes: 'https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/',
   endpointslices: 'https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/',
   scheduling: 'https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/',

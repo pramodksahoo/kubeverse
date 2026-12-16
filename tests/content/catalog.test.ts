@@ -19,7 +19,7 @@ describe('mission catalog', () => {
 
   it.each(missions.map(m => [m.id, m] as const))('%s starts deterministically and its suggested commands are supported', (_, m) => {
     expect(stateHash(startFrame(m.id).world)).toBe(stateHash(startFrame(m.id).world))
-    for (const f of m.faults) expect(['disconnect', 'readiness', 'repo-down', 'capacity']).toContain(f.kind)
+    for (const f of m.faults) expect(['disconnect', 'readiness', 'repo-down', 'capacity', 'hang']).toContain(f.kind)
     for (const s of m.steps) for (const c of [s.command, ...(s.alternatives ?? [])].filter(Boolean) as string[]) {
       const line = apply(startFrame(m.id), { type: 'command', input: c }).lines.at(-1)!
       expect(line.output, c).not.toMatch(/not supported|unknown command|command not found/i)

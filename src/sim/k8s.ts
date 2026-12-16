@@ -4,6 +4,7 @@ import { fail, fnv, kubeSuffix, stableStringify } from './util'
 
 export const DETECT_AFTER = 2
 export const EVICT_AFTER = 4
+export const LIVENESS_AFTER = 2
 
 export const templateHash = (t: Template) => kubeSuffix(stableStringify(t), 5)
 export const sameTemplate = (a: Template, b: Template) => stableStringify(a) === stableStringify(b)
@@ -74,16 +75,32 @@ export function applySpec(w: World, spec: ResourceSpec, defaultNs: string, manag
   }
   const ns = spec.namespace ?? defaultNs
   ensureNamespace(w, ns)
+  if (spec.kind === 'ResourceQuota') {
+    const existing = w.quotas.find(q => q.namespace === ns && q.name === spec.name)
+    const hard = { pods: spec.pods, cpu: spec.cpu }
+    if (existing) {
+      if (mode === 'create') fail('Error from server (AlreadyExists): resourcequotas "' + spec.name + '" already exists')
+      if (existing.pods === hard.pods && existing.cpu === hard.cpu) return 'resourcequota/' + spec.name + ' unchanged'
+      Object.assign(existing, hard)
+      event(w, 'kubernetes', 'QuotaUpdated', 'control-plane', 'ResourceQuota ' + spec.name + ' in ' + ns + ' now limits ' + quotaText(existing) + '. Blocked controllers retry on the next tick.')
+      return 'resourcequota/' + spec.name + ' configured'
+    }
+    if (w.quotas.length >= 4) fail('ResourceQuota limit reached for this simulated cluster')
+    w.quotas.push({ name: spec.name, namespace: ns, ...hard })
+    event(w, 'kubernetes', 'QuotaCreated', 'control-plane', 'ResourceQuota ' + spec.name + ' in ' + ns + ' limits ' + quotaText({ ...hard }) + '. Admission checks every new Pod against it.')
+    return 'resourcequota/' + spec.name + ' created'
+  }
   if (spec.kind === 'Deployment') {
     const existing = findDeployment(w, ns, spec.name)
     if (existing) {
       if (mode === 'create') fail('Error from server (AlreadyExists): deployments.apps "' + spec.name + '" already exists')
-      const templateChanged = !sameTemplate(existing.template, spec.template)
+      const incoming = existing.template.restartedAt ? { ...spec.template, restartedAt: existing.template.restartedAt } : spec.template
+      const templateChanged = !sameTemplate(existing.template, incoming)
       const changed = templateChanged || existing.replicas !== spec.replicas || existing.wave !== spec.wave || existing.managedBy !== managedBy
       if (!changed) return 'deployment.apps/' + spec.name + ' unchanged'
       if (templateChanged || existing.replicas !== spec.replicas) existing.generation++
       existing.replicas = spec.replicas
-      existing.template = { ...spec.template }
+      existing.template = { ...incoming }
       existing.wave = spec.wave
       existing.managedBy = managedBy
       event(w, 'kubernetes', 'ApiAccepted', 'deploy/' + key(ns, spec.name), 'API server stored Deployment ' + spec.name + ' generation ' + existing.generation + (templateChanged ? ' with a new Pod template' : ''))
@@ -109,7 +126,13 @@ export function applySpec(w: World, spec: ResourceSpec, defaultNs: string, manag
   return 'service/' + spec.name + ' created'
 }
 
-export function deleteResource(w: World, kind: 'Deployment' | 'Service' | 'Pod', ns: string, name: string): string {
+export function deleteResource(w: World, kind: 'Deployment' | 'Service' | 'Pod' | 'ResourceQuota', ns: string, name: string): string {
+  if (kind === 'ResourceQuota') {
+    const q = w.quotas.find(x => x.namespace === ns && x.name === name) ?? fail('Error from server (NotFound): resourcequotas "' + name + '" not found')
+    w.quotas = w.quotas.filter(x => x !== q)
+    event(w, 'kubernetes', 'QuotaDeleted', 'control-plane', 'ResourceQuota ' + name + ' removed from namespace ' + ns + '. Admission no longer limits new Pods.')
+    return 'resourcequota "' + name + '" deleted'
+  }
   if (kind === 'Deployment') {
     const d = findDeployment(w, ns, name) ?? fail('Error from server (NotFound): deployments.apps "' + name + '" not found')
     w.deployments = w.deployments.filter(x => x !== d)
@@ -128,6 +151,8 @@ export function deleteResource(w: World, kind: 'Deployment' | 'Service' | 'Pod',
   }
   const p = w.pods.find(x => x.namespace === ns && x.name === name) ?? fail('Error from server (NotFound): pods "' + name + '" not found')
   w.pods = w.pods.filter(x => x !== p)
+  w.evidence.deletes.push(key(ns, name))
+  if (w.evidence.deletes.length > 30) w.evidence.deletes.shift()
   event(w, 'kubernetes', 'PodDeleted', 'pod/' + key(ns, name), 'Pod ' + name + ' deleted. Its ReplicaSet will notice the missing replica.')
   return 'pod "' + name + '" deleted'
 }
@@ -187,6 +212,17 @@ function kubelet(w: World) {
       } else {
         p.phase = 'ImagePullBackOff'
         event(w, 'kubernetes', 'ImagePullFailed', target, p.name + ' cannot pull ' + p.image + ': not found in the virtual registry. Back-off retry continues.')
+      }
+    } else if (p.phase === 'Running' && p.hung !== null) {
+      if (p.ready) {
+        p.ready = false
+        event(w, 'kubernetes', 'ReadinessChanged', target, p.name + ' stopped answering its readiness probe and leaves Service endpoints. The process is still alive.')
+      }
+      const rs = w.replicaSets.find(r => r.name === p.replicaSet && r.namespace === p.namespace)
+      if (rs?.template.liveness && w.tick - p.hung >= LIVENESS_AFTER) {
+        p.restarts++
+        p.hung = null
+        event(w, 'kubernetes', 'LivenessFailed', target, p.name + ' failed its liveness probe. The kubelet killed the container and restarted it (restart ' + p.restarts + ').')
       }
     } else if (p.phase === 'Running') {
       const failing = readinessFaults.has(key(p.namespace, p.app))
@@ -275,13 +311,36 @@ function deploymentController(w: World) {
   }
 }
 
+export const quotaText = (q: { pods?: number; cpu?: number }) => [q.pods !== undefined ? 'pods=' + q.pods : '', q.cpu !== undefined ? 'requests.cpu=' + q.cpu + 'm' : ''].filter(Boolean).join(', ')
+
+export function quotaUsage(w: World, ns: string) {
+  const pods = w.pods.filter(p => p.namespace === ns)
+  const cpu = pods.reduce((sum, p) => sum + (w.replicaSets.find(r => r.name === p.replicaSet && r.namespace === ns)?.template.cpu ?? 0), 0)
+  return { pods: pods.length, cpu }
+}
+
+function quotaBlock(w: World, rs: ReplicaSet) {
+  const used = quotaUsage(w, rs.namespace)
+  for (const q of w.quotas.filter(x => x.namespace === rs.namespace)) {
+    if (q.pods !== undefined && used.pods + 1 > q.pods) return 'exceeded quota ' + q.name + ': requested pods=1, used pods=' + used.pods + ', limited pods=' + q.pods
+    if (q.cpu !== undefined && used.cpu + rs.template.cpu > q.cpu) return 'exceeded quota ' + q.name + ': requested requests.cpu=' + rs.template.cpu + 'm, used requests.cpu=' + used.cpu + 'm, limited requests.cpu=' + q.cpu + 'm'
+  }
+  return ''
+}
+
 function replicaSetController(w: World) {
   for (const rs of w.replicaSets) {
     const owned = w.pods.filter(p => p.replicaSet === rs.name && p.namespace === rs.namespace)
     for (let i = owned.length; i < rs.replicas; i++) {
+      const blocked = quotaBlock(w, rs)
+      if (blocked) {
+        const target = 'deploy/' + key(rs.namespace, rs.deployment)
+        if (w.events.findLast(e => e.target === target)?.type !== 'FailedCreate') event(w, 'kubernetes', 'FailedCreate', target, 'Error creating Pod for ReplicaSet ' + rs.name + ': ' + blocked)
+        break
+      }
       if (w.pods.length >= 60) { event(w, 'kubernetes', 'QuotaExceeded', 'control-plane', 'Simulator Pod limit reached'); break }
       const name = rs.name + '-' + kubeSuffix(rs.name + ':' + w.seq + ':' + i, 5)
-      w.pods.push({ name, namespace: rs.namespace, app: rs.deployment, replicaSet: rs.name, revision: rs.revision, image: rs.template.image, node: null, phase: 'Pending', ready: false, ip: '' })
+      w.pods.push({ name, namespace: rs.namespace, app: rs.deployment, replicaSet: rs.name, revision: rs.revision, image: rs.template.image, node: null, phase: 'Pending', ready: false, ip: '', restarts: 0, hung: null })
       event(w, 'kubernetes', 'PodCreated', 'pod/' + key(rs.namespace, name), 'ReplicaSet ' + rs.name + ' created Pod ' + name + ' (Pending)')
     }
     if (owned.length > rs.replicas) {

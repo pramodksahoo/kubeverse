@@ -3,7 +3,7 @@ import { event, key, repoRoot, workspace, type Deployment, type Pod, type World 
 import { parseManifests, type ResourceSpec } from './manifest'
 import {
   applySpec, createNamespace, currentReplicaSet, deleteResource, deploymentStatus, endpoints, findDeployment, findService,
-  isReady, nodeOf, replicaSetsOf, route, schedulingReport,
+  isReady, nodeOf, quotaText, quotaUsage, replicaSetsOf, route, schedulingReport,
 } from './k8s'
 import { git } from './git'
 import { helm } from './helm'
@@ -79,11 +79,12 @@ const kinds: Record<string, string> = {
   'deployment.apps': 'deployments', rs: 'replicasets', replicaset: 'replicasets', replicasets: 'replicasets', svc: 'services', service: 'services', services: 'services',
   endpointslice: 'endpointslices', endpointslices: 'endpointslices', ep: 'endpointslices', endpoints: 'endpointslices', ev: 'events', event: 'events', events: 'events',
   ns: 'namespaces', namespace: 'namespaces', namespaces: 'namespaces', all: 'all',
+  quota: 'resourcequotas', resourcequota: 'resourcequotas', resourcequotas: 'resourcequotas',
 }
 
 const kubectlFlags: FlagSpec = {
-  value: ['-n', '-o', '-l', '--image', '--replicas', '--port', '--target-port', '--name', '-f', '--to-revision', '--sort-by', '--tail', '-c'],
-  bool: ['-A', '-w', '--show-labels'],
+  value: ['-n', '-o', '-l', '--image', '--replicas', '--port', '--target-port', '--name', '-f', '--to-revision', '--sort-by', '--tail', '-c', '--hard'],
+  bool: ['-A', '-w', '--show-labels', '--ignore-daemonsets', '--delete-emptydir-data', '--force'],
   alias: { '--namespace': '-n', '--output': '-o', '--selector': '-l', '--filename': '-f', '--all-namespaces': '-A', '--watch': '-w', '--container': '-c' },
 }
 
@@ -120,7 +121,7 @@ function getRows(w: World, kind: string, f: Map<string, string>): string[][] {
       return [['NAME', 'STATUS', 'ROLES', 'CPU', 'MEMORY', 'PODS'], ...w.nodes.map(n => [n.name, (n.notReady ? 'NotReady' : 'Ready') + (n.cordoned ? ',SchedulingDisabled' : ''), 'worker', n.cpu + 'm', n.memory + 'Mi', String(w.pods.filter(p => p.node === n.name).length)])]
     case 'pods':
       return [[...nsHead, 'NAME', 'READY', 'STATUS', 'RESTARTS', ...(wide ? ['IP', 'NODE', 'IMAGE'] : [])],
-        ...w.pods.filter(p => inScope(p) && match(p.app)).map(p => [...nsCol(p.namespace), p.name, ready(w, p), podStatus(w, p), '0', ...(wide ? [p.ip || '<none>', podNode(p), p.image] : [])])]
+        ...w.pods.filter(p => inScope(p) && match(p.app)).map(p => [...nsCol(p.namespace), p.name, ready(w, p), podStatus(w, p), String(p.restarts), ...(wide ? [p.ip || '<none>', podNode(p), p.image] : [])])]
     case 'deployments':
       return [[...nsHead, 'NAME', 'READY', 'UP-TO-DATE', 'AVAILABLE', ...(wide ? ['IMAGES', 'SELECTOR', 'MANAGED-BY'] : [])],
         ...w.deployments.filter(d => inScope(d) && match(d.name)).map(d => { const s = deploymentStatus(w, d); return [...nsCol(d.namespace), d.name, s.ready + '/' + d.replicas, String(s.updated), String(s.available), ...(wide ? [d.template.image, 'app=' + d.name, d.managedBy ?? 'kubectl'] : [])] })]
@@ -137,6 +138,8 @@ function getRows(w: World, kind: string, f: Map<string, string>): string[][] {
       return [['TICK', 'TYPE', 'OBJECT', 'MESSAGE'], ...w.events.filter(e => e.world === 'kubernetes' && (all || !e.target.includes('/') || e.target.split('/')[1] === (f.get('-n') ?? 'default') || e.target.startsWith('node/') || e.target === 'control-plane')).map(e => [String(e.tick), /Fail|NotReady|Evict|BackOff/.test(e.type) ? 'Warning' : 'Normal', e.target.replace(/^(\w+)\/[^/]+\//, '$1/'), e.text])]
     case 'namespaces':
       return [['NAME', 'STATUS'], ...w.namespaces.map(n => [n, 'Active'])]
+    case 'resourcequotas':
+      return [[...nsHead, 'NAME', 'USED', 'HARD'], ...w.quotas.filter(inScope).map(q => { const u = quotaUsage(w, q.namespace); return [...nsCol(q.namespace), q.name, [q.pods !== undefined ? 'pods=' + u.pods : '', q.cpu !== undefined ? 'requests.cpu=' + u.cpu + 'm' : ''].filter(Boolean).join(', '), quotaText(q)] })]
     default:
       return fail('error: the server doesn\'t have a resource type "' + kind + '"')
   }
@@ -149,7 +152,7 @@ function objectYaml(w: World, kind: string, ns: string, name: string): unknown {
     return {
       apiVersion: 'apps/v1', kind: 'Deployment',
       metadata: { name, namespace: ns, generation: d.generation, annotations: { 'deployment.kubernetes.io/revision': String(d.revision), ...(d.managedBy ? { 'kubeverse.dev/managed-by': d.managedBy } : {}) } },
-      spec: { replicas: d.replicas, selector: { matchLabels: { app: name } }, strategy: { type: 'RollingUpdate', rollingUpdate: { maxSurge: '25%', maxUnavailable: '25%' } }, template: { metadata: { labels: { app: name } }, spec: { containers: [{ name: d.template.container, image: d.template.image, ports: [{ containerPort: d.template.port }], resources: { requests: { cpu: d.template.cpu + 'm', memory: d.template.memory + 'Mi' } } }] } } },
+      spec: { replicas: d.replicas, selector: { matchLabels: { app: name } }, strategy: { type: 'RollingUpdate', rollingUpdate: { maxSurge: '25%', maxUnavailable: '25%' } }, template: { metadata: { labels: { app: name } }, spec: { containers: [{ name: d.template.container, image: d.template.image, ports: [{ containerPort: d.template.port }], resources: { requests: { cpu: d.template.cpu + 'm', memory: d.template.memory + 'Mi' } }, ...(d.template.liveness ? { livenessProbe: { httpGet: { path: '/healthz', port: d.template.port } } } : {}) }] } } },
       status: { replicas: s.current, updatedReplicas: s.updated, readyReplicas: s.ready, availableReplicas: s.available },
     }
   }
@@ -193,7 +196,7 @@ function describe(w: World, kind: string, name: string, ns: string): string {
     return [
       'Name:          ' + p.name, 'Namespace:     ' + p.namespace, 'Node:          ' + podNode(p), 'Labels:        app=' + p.app, 'Status:        ' + podStatus(w, p), 'IP:            ' + (p.ip || '<none>'),
       'Controlled By: ReplicaSet/' + p.replicaSet, 'Containers:', '  ' + (rs?.template.container ?? 'app') + ':', '    Image:       ' + p.image, '    Port:        ' + (rs?.template.port ?? 80) + '/TCP',
-      '    Readiness:   http-get :' + (rs?.template.port ?? 80) + '/ (modeled)', 'Conditions:', '  PodScheduled  ' + (p.node ? 'True' : 'False'), '  Ready         ' + (isReady(w, p) ? 'True' : 'False'),
+      '    Readiness:   http-get :' + (rs?.template.port ?? 80) + '/ (modeled)', '    Liveness:    ' + (rs?.template.liveness ? 'http-get :' + rs.template.port + '/healthz' : '<none>'), '    Restart Count: ' + p.restarts, 'Conditions:', '  PodScheduled  ' + (p.node ? 'True' : 'False'), '  Ready         ' + (isReady(w, p) ? 'True' : 'False'),
       ...(sched.length ? ['Scheduling:', ...sched] : []), ...eventsFor(w, 'pod/' + key(p.namespace, p.name)),
     ].join('\n')
   }
@@ -211,6 +214,12 @@ function describe(w: World, kind: string, name: string, ns: string): string {
       ...eventsFor(w, 'deploy/' + key(ns, name)),
     ].join('\n')
   }
+  if (kind === 'resourcequotas') {
+    const q = w.quotas.find(x => x.namespace === ns && x.name === name) ?? fail('Error from server (NotFound): resourcequotas "' + name + '" not found')
+    read(w, 'describe:quota')
+    const u = quotaUsage(w, ns)
+    return ['Name:       ' + q.name, 'Namespace:  ' + q.namespace, 'Resource         Used   Hard', ...(q.pods !== undefined ? ['pods             ' + u.pods + '      ' + q.pods] : []), ...(q.cpu !== undefined ? ['requests.cpu     ' + u.cpu + 'm   ' + q.cpu + 'm'] : []), 'Blocked Pods appear as FailedCreate events on the Deployment: kubectl describe deployment NAME'].join('\n')
+  }
   if (kind === 'services') {
     const s = findService(w, ns, name) ?? fail('Error from server (NotFound): services "' + name + '" not found')
     read(w, 'describe:service')
@@ -218,7 +227,7 @@ function describe(w: World, kind: string, name: string, ns: string): string {
     return ['Name:              ' + s.name, 'Namespace:         ' + s.namespace, 'Selector:          app=' + s.selector, 'Type:              ClusterIP', 'IP:                ' + s.clusterIP, 'Port:              <unset>  ' + s.port + '/TCP', 'TargetPort:        ' + s.targetPort + '/TCP',
       'Endpoints:         ' + (e.map(p => p.ip + ':' + s.targetPort).join(',') || '<none>'), ...eventsFor(w, 'svc/' + key(ns, name))].join('\n')
   }
-  return fail('describe is modeled for nodes, pods, deployments and services')
+  return fail('describe is modeled for nodes, pods, deployments, services and resourcequotas')
 }
 
 function target(pos: string[], allowed: string[]): [string, string] {
@@ -278,7 +287,7 @@ function kubectl(w: World, args: string[]): string {
       return parts.join('\n\n')
     }
     case 'describe': {
-      const [kind, name] = target(pos, ['nodes', 'pods', 'deployments', 'services'])
+      const [kind, name] = target(pos, ['nodes', 'pods', 'deployments', 'services', 'resourcequotas'])
       return describe(w, kind, name, ns)
     }
     case 'create': {
@@ -287,7 +296,14 @@ function kubectl(w: World, args: string[]): string {
         if (!name || !nameRule.test(name)) fail('error: a valid namespace NAME is required')
         return createNamespace(w, name)
       }
-      if (kind !== 'deployment' && kind !== 'deploy') fail('kubectl create supports: namespace NAME | deployment NAME --image=IMAGE [--replicas=N] [--port=N]')
+      if (kind === 'quota' || kind === 'resourcequota') {
+        if (!name || !nameRule.test(name)) fail('error: a valid quota NAME is required')
+        const hard = new Map((flags.get('--hard') ?? fail('error: required flag(s) "hard" not set, for example --hard=pods=3,requests.cpu=1000m')).split(',').map(x => x.split('=') as [string, string]))
+        const pods = hard.get('pods'), cpu = hard.get('requests.cpu')
+        if (hard.size !== (pods !== undefined ? 1 : 0) + (cpu !== undefined ? 1 : 0)) fail('error: --hard supports pods=N and requests.cpu=Nm only')
+        return applySpec(w, { kind: 'ResourceQuota', name, namespace: ns, pods: pods === undefined ? undefined : integer(pods, 'pods', 1, 999), cpu: cpu === undefined ? undefined : integer(cpu.replace(/m$/, ''), 'requests.cpu', 100, 64000), wave: 0 }, ns, null, 'create')
+      }
+      if (kind !== 'deployment' && kind !== 'deploy') fail('kubectl create supports: namespace NAME | deployment NAME --image=IMAGE [--replicas=N] [--port=N] | quota NAME --hard=pods=N,requests.cpu=Nm')
       if (!name || !nameRule.test(name)) fail('error: a valid DNS-1035 deployment NAME is required')
       const image = flags.get('--image') ?? fail('error: required flag(s) "image" not set')
       if (!/^[a-z0-9][\w.-]*(\/[\w.-]+)*:[\w.-]+$/.test(image) || image.length > 120) fail('error: invalid image reference ' + image + ' (use NAME:TAG)')
@@ -299,7 +315,7 @@ function kubectl(w: World, args: string[]): string {
       if (verb === 'apply' && !file) fail('error: must specify -f FILE or -f DIRECTORY')
       if (file) {
         if (pos.length) fail('error: arguments and -f cannot be combined')
-        const docs: ResourceSpec[] = specFiles(w, file).flatMap(f => parseManifests(readFile(w, f), f.split('/').pop()))
+        const docs: ResourceSpec[] = specFiles(w, file).flatMap(f => parseManifests(readFile(w, f), f.split('/').pop() ?? 'manifest', true))
         if (!docs.length) fail('error: no objects passed to ' + verb)
         const out: string[] = []
         for (const d of [...docs].sort((a, b) => (a.kind === 'Namespace' ? -1 : 0) - (b.kind === 'Namespace' ? -1 : 0))) {
@@ -310,8 +326,8 @@ function kubectl(w: World, args: string[]): string {
         }
         return out.join('\n')
       }
-      const [kind, name] = target(pos, ['deployments', 'services', 'pods'])
-      return deleteResource(w, kind === 'deployments' ? 'Deployment' : kind === 'services' ? 'Service' : 'Pod', ns, name)
+      const [kind, name] = target(pos, ['deployments', 'services', 'pods', 'resourcequotas'])
+      return deleteResource(w, kind === 'deployments' ? 'Deployment' : kind === 'services' ? 'Service' : kind === 'resourcequotas' ? 'ResourceQuota' : 'Pod', ns, name)
     }
     case 'expose': {
       const [, name] = target(pos, ['deployments'])
@@ -364,7 +380,11 @@ function kubectl(w: World, args: string[]): string {
         editDeployment(w, d, () => { d.template = { ...to.template } }, 'Rolled back ' + name + ' to the template of revision ' + to.revision)
         return 'deployment.apps/' + name + ' rolled back'
       }
-      return fail('kubectl rollout supports: status | history | undo deployment/NAME')
+      if (action === 'restart') {
+        editDeployment(w, d, () => { d.template = { ...d.template, restartedAt: 't' + w.tick + '-' + w.seq } }, 'Rollout restart requested for ' + name + ': the Pod template got a new restartedAt annotation')
+        return 'deployment.apps/' + name + ' restarted'
+      }
+      return fail('kubectl rollout supports: status | history | undo | restart deployment/NAME')
     }
     case 'logs': {
       const name = pos[0] ?? fail('error: expected POD name')
@@ -384,7 +404,24 @@ function kubectl(w: World, args: string[]): string {
       event(w, 'kubernetes', want ? 'NodeCordoned' : 'NodeUncordoned', 'node/' + n.name, n.name + (want ? ' marked unschedulable. Existing Pods keep running.' : ' accepts new Pods again.'))
       return 'node/' + n.name + ' ' + verb + 'ed'
     }
-    case 'drain': case 'edit': case 'exec': case 'port-forward': case 'patch': case 'label': case 'annotate': case 'top': case 'run': case 'config': case 'auth': case 'proxy': case 'cp': case 'attach':
+    case 'drain': {
+      const n = w.nodes.find(x => x.name === pos[0]) ?? fail('Error from server (NotFound): nodes "' + (pos[0] ?? '') + '" not found')
+      const lines: string[] = []
+      if (!n.cordoned) {
+        n.cordoned = true
+        event(w, 'kubernetes', 'NodeCordoned', 'node/' + n.name, n.name + ' marked unschedulable by drain.')
+        lines.push('node/' + n.name + ' cordoned')
+      } else lines.push('node/' + n.name + ' already cordoned')
+      const evicted = w.pods.filter(p => p.node === n.name)
+      w.pods = w.pods.filter(p => p.node !== n.name)
+      for (const p of evicted) {
+        event(w, 'kubernetes', 'PodEvicted', 'pod/' + key(p.namespace, p.name), p.name + ' evicted from ' + n.name + ' by drain. Its ReplicaSet will create a replacement elsewhere.')
+        lines.push('evicting pod ' + p.namespace + '/' + p.name)
+      }
+      lines.push('node/' + n.name + ' drained')
+      return lines.join('\n')
+    }
+    case 'edit': case 'exec': case 'port-forward': case 'patch': case 'label': case 'annotate': case 'top': case 'run': case 'config': case 'auth': case 'proxy': case 'cp': case 'attach':
       return fail('kubectl ' + verb + ' is not modeled in this simulator. ' + (verb === 'edit' ? 'Open the Files drawer to edit a manifest, then kubectl apply -f.' : 'Run "help kubectl" to see supported operations.'))
     default:
       return fail('kubectl: unknown command "' + (verb ?? '') + '". Run "help kubectl".')
@@ -395,7 +432,7 @@ function kubectl(w: World, args: string[]): string {
 
 export const helpTopics: Record<string, string[]> = {
   shell: ['pwd', 'ls [PATH]', 'cd PATH', 'cat FILE', 'curl http://SERVICE[.NAMESPACE][:PORT]', 'help [kubectl|git|helm|argocd]', 'clear'],
-  kubectl: ['kubectl get nodes|pods|deployments|replicasets|services|endpointslices|events|namespaces|all [NAME] [-n NS|-A] [-o wide|yaml|json|name] [-l app=NAME]', 'kubectl describe node|pod|deployment|service NAME', 'kubectl create namespace NAME', 'kubectl create deployment NAME --image=IMAGE [--replicas=N] [--port=N]', 'kubectl apply -f FILE|DIR', 'kubectl delete deployment|service|pod NAME | -f FILE', 'kubectl expose deployment NAME --port=N [--target-port=N] [--name=SVC]', 'kubectl scale deployment NAME --replicas=N', 'kubectl set image deployment/NAME CONTAINER=IMAGE', 'kubectl rollout status|history|undo deployment/NAME [--to-revision=N]', 'kubectl logs POD', 'kubectl cordon|uncordon NODE'],
+  kubectl: ['kubectl get nodes|pods|deployments|replicasets|services|endpointslices|events|namespaces|resourcequotas|all [NAME] [-n NS|-A] [-o wide|yaml|json|name] [-l app=NAME]', 'kubectl describe node|pod|deployment|service|resourcequota NAME', 'kubectl create namespace NAME', 'kubectl create deployment NAME --image=IMAGE [--replicas=N] [--port=N]', 'kubectl apply -f FILE|DIR', 'kubectl delete deployment|service|pod|resourcequota NAME | -f FILE', 'kubectl expose deployment NAME --port=N [--target-port=N] [--name=SVC]', 'kubectl scale deployment NAME --replicas=N', 'kubectl set image deployment/NAME CONTAINER=IMAGE', 'kubectl rollout status|history|undo deployment/NAME [--to-revision=N]', 'kubectl logs POD', 'kubectl cordon|uncordon NODE', 'kubectl drain NODE [--ignore-daemonsets] [--delete-emptydir-data]', 'kubectl rollout restart deployment/NAME', 'kubectl create quota NAME --hard=pods=N,requests.cpu=Nm', 'kubectl get|describe resourcequota NAME'],
   git: ['git status', 'git add PATH | . | -A', 'git rm PATH', 'git commit -m "MESSAGE"', 'git push [origin main]', 'git log [--oneline]', 'git diff [--staged]', 'git show [COMMIT]', 'git revert COMMIT'],
   helm: ['helm template RELEASE CHART [-f FILE] [--set K=V]', 'helm lint CHART', 'helm install RELEASE CHART [-f FILE] [--set K=V] [-n NS]', 'helm upgrade [--install] RELEASE CHART [-f FILE] [--set K=V]', 'helm rollback RELEASE [REVISION]', 'helm uninstall RELEASE', 'helm list|history|status RELEASE', 'helm get values|manifest RELEASE'],
   argocd: ['argocd app list', 'argocd app get APP', 'argocd app diff APP', 'argocd app sync APP [--prune]', 'argocd app set APP --sync-policy automated|none [--self-heal] [--auto-prune]', 'argocd app history APP', 'argocd app rollback APP [ID]', 'argocd app wait APP', 'argocd app refresh APP'],
