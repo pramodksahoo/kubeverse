@@ -13,12 +13,30 @@ The terminal and editor open as drawers over the map, and the commands you run c
 
 ### Screens
 
-| | |
-| --- | --- |
-| ![Kubernetes City mission stage with the packet trace card](docs/screenshots/mission-city.png) **Kubernetes City**: a mission stage with the terminal drawer open | ![GitOps Railway drift mission](docs/screenshots/mission-railway.png) **GitOps Railway**: workspace, origin, repo server and the Argo CD application |
-| ![Helm Factory after a real helm install, light theme](docs/screenshots/mission-factory.png) **Helm Factory** (light theme): values streams, provenance and release shelves after `helm install` | ![Kubernetes City line page](docs/screenshots/line-kubernetes.png) **Line page**: a live preview of the start state and every stop on the line |
-| ![World atlas](docs/screenshots/atlas.png) **World atlas**: all four lines with live previews | ![Play mode](docs/screenshots/play.png) **Play**: a guided on-call shift with an error budget, command deck and packet passport |
-| ![Architecture simulator](docs/screenshots/architecture.png) **Architecture**: run a command and watch each control-plane and node component do its part | ![Practice assessment, light theme](docs/screenshots/practice.png) **Practice**: an untimed, locally scored assessment |
+All screenshots are 1440 × 900, dark theme. The light theme is available from the top bar.
+
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/campaign.png" alt="Campaign" width="100%"><br><b>Campaign</b><br>The metro map with four lines and tonight's shift</td>
+<td width="50%"><img src="docs/screenshots/line-kubernetes.png" alt="Kubernetes City line" width="100%"><br><b>Kubernetes City line</b><br>All 15 stops, from Living Cluster to Drain the Island</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/mission-city.png" alt="Mission stage" width="100%"><br><b>Mission stage</b><br>Objective card, live cluster map and timeline</td>
+<td width="50%"><img src="docs/screenshots/mission-quota-wall.png" alt="Quota Wall" width="100%"><br><b>Quota Wall</b><br>A ResourceQuota blocks Pod creation at 3 of 5</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/mission-liveness.png" alt="Liveness Guard" width="100%"><br><b>Liveness Guard</b><br>The kubelet restarts frozen containers on its own</td>
+<td width="50%"><img src="docs/screenshots/mission-railway.png" alt="GitOps Railway" width="100%"><br><b>GitOps Railway</b><br>Git, repo server and the Argo CD application</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/mission-factory.png" alt="Helm Factory" width="100%"><br><b>Helm Factory</b><br>Values streams, provenance and release shelves</td>
+<td width="50%"><img src="docs/screenshots/play.png" alt="Play" width="100%"><br><b>Play</b><br>An on-call shift with error budget and packet trace</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/architecture.png" alt="Architecture" width="100%"><br><b>Architecture</b><br>Watch each control-plane and node component work</td>
+<td width="50%"><img src="docs/screenshots/atlas.png" alt="World atlas" width="100%"><br><b>World atlas</b><br>All four lines with live previews</td>
+</tr>
+</table>
 
 On phones the stage switches to a mission mode: the objective card sits above the map, and the timeline and tools are pinned to the bottom, with drawers opening as bottom sheets.
 
