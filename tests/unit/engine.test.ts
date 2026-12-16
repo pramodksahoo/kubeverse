@@ -81,3 +81,48 @@ describe('argo cd', () => {
     expect(f.world.deployments.map(d => d.name)).not.toContain('cache')
   })
 })
+
+describe('pod lifecycle and policy', () => {
+  const web = (f: Frame) => f.world.pods.filter(p => p.app === 'web')
+  const hang: Op = { type: 'fault', kind: 'hang', target: 'default/web' }
+
+  it('replaces a deleted Pod with a new one', () => {
+    let f = startFrame('self-healing-pods')
+    const gone = web(f)[0].name
+    f = run(f, [cmd('kubectl delete pod ' + gone), ...steps(6)])
+    expect(web(f)).toHaveLength(3)
+    expect(web(f).map(p => p.name)).not.toContain(gone)
+  })
+
+  it('restarts a hung container only when a liveness probe exists', () => {
+    const guarded = run(startFrame('liveness-guard'), [hang, ...steps(6)])
+    expect(web(guarded).map(p => p.restarts)).toEqual([1, 1, 1])
+    expect(web(guarded).every(p => p.ready)).toBe(true)
+    const bare = run(startFrame('frozen-container'), [hang, ...steps(6)])
+    expect(web(bare).every(p => p.restarts === 0 && !p.ready && p.hung !== null)).toBe(true)
+  })
+
+  it('rollout restart replaces every Pod', () => {
+    const before = web(startFrame('self-healing-pods')).map(p => p.name)
+    const f = run(startFrame('self-healing-pods'), [cmd('kubectl rollout restart deployment/web'), ...steps(12)])
+    expect(web(f)).toHaveLength(3)
+    expect(web(f).some(p => before.includes(p.name))).toBe(false)
+  })
+
+  it('stops creating Pods at the quota and resumes when it is raised', () => {
+    let f = run(startFrame('quota-wall'), [cmd('kubectl apply -f quota.yaml'), cmd('kubectl apply -f web.yaml'), ...steps(6)])
+    expect(f.world.pods).toHaveLength(3)
+    expect(f.world.events.some(e => e.type === 'FailedCreate')).toBe(true)
+    f = run(f, [cmd('kubectl create quota team-quota --hard=pods=5 -n team-a')])
+    expect(last(f).success).toBe(false)
+    f = run(f, [cmd('kubectl delete resourcequota team-quota -n team-a'), ...steps(6)])
+    expect(f.world.pods).toHaveLength(5)
+  })
+
+  it('drain cordons the node and moves its Pods', () => {
+    const f = run(startFrame('drain-island'), [cmd('kubectl drain worker-02'), ...steps(6)])
+    expect(f.world.nodes.find(n => n.name === 'worker-02')?.cordoned).toBe(true)
+    expect(web(f)).toHaveLength(4)
+    expect(web(f).every(p => p.node === 'worker-01')).toBe(true)
+  })
+})

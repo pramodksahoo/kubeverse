@@ -6,6 +6,10 @@ export interface Template {
   port: number
   cpu: number
   memory: number
+  /** True when the container declares a livenessProbe. */
+  liveness?: boolean
+  /** Set by `kubectl rollout restart`; changes the template hash so new Pods replace the old ones. */
+  restartedAt?: string
 }
 
 export interface Ownership {
@@ -46,6 +50,16 @@ export interface Pod {
   phase: PodPhase
   ready: boolean
   ip: string
+  restarts: number
+  /** Tick at which the container process deadlocked; null while it responds. */
+  hung: number | null
+}
+
+export interface Quota {
+  name: string
+  namespace: string
+  pods?: number
+  cpu?: number
 }
 
 export interface Service extends Ownership {
@@ -166,7 +180,7 @@ export interface RenderRecord {
 }
 
 export interface Fault {
-  kind: 'disconnect' | 'readiness' | 'repo-unavailable' | 'capacity'
+  kind: 'disconnect' | 'readiness' | 'repo-unavailable' | 'capacity' | 'hang'
   target: string
   tick: number
   /** Original allocatable CPU for a capacity fault so it can be restored exactly. */
@@ -178,6 +192,8 @@ export interface Evidence {
   renders: number
   /** `kind:target` for every fault injected since the mission started (faults may later be cleared). */
   faults: string[]
+  /** `ns/name` of every Pod deleted with kubectl since the mission started. */
+  deletes: string[]
 }
 
 export interface World {
@@ -191,6 +207,7 @@ export interface World {
   replicaSets: ReplicaSet[]
   pods: Pod[]
   services: Service[]
+  quotas: Quota[]
   events: SimEvent[]
   requests: Request[]
   requestCount: number
@@ -209,9 +226,9 @@ export const repoRoot = '/workspace/repo'
 export function emptyWorld(): World {
   return {
     tick: 0, seq: 0, cwd: workspace, files: {}, namespaces: ['default', 'kube-system'],
-    nodes: [], deployments: [], replicaSets: [], pods: [], services: [], events: [], requests: [], requestCount: 0,
+    nodes: [], deployments: [], replicaSets: [], pods: [], services: [], quotas: [], events: [], requests: [], requestCount: 0,
     faults: [], git: { index: {}, commits: [], head: null, remote: null }, apps: [], releases: [], render: null,
-    evidence: { reads: [], renders: 0, faults: [] }, images: ['nginx:1.27', 'nginx:1.28', 'postgres:16', 'redis:7.4'],
+    evidence: { reads: [], renders: 0, faults: [], deletes: [] }, images: ['nginx:1.27', 'nginx:1.28', 'postgres:16', 'redis:7.4'],
   }
 }
 

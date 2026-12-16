@@ -35,6 +35,16 @@ Every mission becomes a Campaign station on its metro line. None is dropped.
 | `packet-patrol` | Packet Patrol | kubernetes | **keep** | Kubernetes City, stop 3; its hop model also feeds Trace Lab |
 | `rolling-update` | Rolling Update Bridge | kubernetes | **keep** | Kubernetes City, stop 4; "Bad rollout" Pager Rush alert |
 | `selector-mismatch` | Incident: Dark Storefront | kubernetes | **keep** | Kubernetes City, stop 5 (incident stop); "Service with no endpoints" Pager Rush alert |
+| `namespaces` | Namespace Neighbourhoods | kubernetes | **new** | Kubernetes City, stop 6 |
+| `image-pull-backoff` | Incident: Stuck Delivery | kubernetes | **new** | Kubernetes City, stop 7 (incident) |
+| `port-mismatch` | Incident: Wrong Door | kubernetes | **new** | Kubernetes City, stop 8 (incident) |
+| `pending-pods` | Incident: Pods Without a Home | kubernetes | **new** | Kubernetes City, stop 9 (incident) |
+| `cordon-maintenance` | Maintenance Window | kubernetes | **new** | Kubernetes City, stop 10 |
+| `self-healing-pods` | (see catalog) | kubernetes | **new** | Kubernetes City, stop 11 |
+| `frozen-container` | (see catalog) | kubernetes | **new** | Kubernetes City, stop 12 |
+| `liveness-guard` | (see catalog) | kubernetes | **new** | Kubernetes City, stop 13 |
+| `quota-wall` | (see catalog) | kubernetes | **new** | Kubernetes City, stop 14 |
+| `drain-island` | (see catalog) | kubernetes | **new** | Kubernetes City, stop 15 |
 | `first-sync` | First Train to Production | gitops | **keep** | GitOps Railway, stop 1 |
 | `drift-self-heal` | Drift Patrol | gitops | **keep** | GitOps Railway, stop 2; "Argo CD says OutOfSync" Pager Rush alert |
 | `git-change-prune` | Timetable Change | gitops | **keep** | GitOps Railway, stop 3 |

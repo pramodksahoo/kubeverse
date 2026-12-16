@@ -4,7 +4,7 @@
 
 - The terminal is an accessible DOM log (`role="log"`) with a text input. Commands are typed `command` operations sent to the simulation worker; output is whatever the worker's model produced.
 - Input is tokenized with shell-like quoting only. There is no real shell, JavaScript evaluation, command substitution, pipes, redirection or network access.
-- Unsupported tools, verbs and flags fail with an explicit error and do not change state. They are journaled, but the state hash is unchanged. Modeled-but-unavailable verbs (`drain`, `edit`, `exec`, `patch`, `port-forward`, `top`, …) explain that they are not modeled.
+- Unsupported tools, verbs and flags fail with an explicit error and do not change state. They are journaled, but the state hash is unchanged. Modeled-but-unavailable verbs (`edit`, `exec`, `patch`, `port-forward`, `top`, …) explain that they are not modeled.
 - `curl` reaches virtual Services only and returns a hop-by-hop trace.
 - Keys: ↑/↓ history, Tab completion from the same registry as `help`, Ctrl+L clear. `k` is an alias for `kubectl`.
 - Logical time does not advance during a command; use the timeline (play/step) to let controllers reconcile.
@@ -19,7 +19,7 @@
 | | `create namespace NAME`, `create deployment NAME --image=IMAGE [--replicas=N] [--port=N]` |
 | | `apply -f FILE\|DIR`, `delete deployment\|service\|pod NAME \| -f FILE` |
 | | `expose deployment NAME --port=N [--target-port=N] [--name=SVC]`, `scale deployment NAME --replicas=N` |
-| | `set image deployment/NAME CONTAINER=IMAGE`, `rollout status\|history\|undo deployment/NAME [--to-revision=N]` |
+| | `set image deployment/NAME CONTAINER=IMAGE`, `rollout status\|history\|undo deployment/NAME [--to-revision=N]`, `rollout restart deployment/NAME`, `drain NODE [--ignore-daemonsets --delete-emptydir-data --force]`, `create quota NAME --hard=pods=N,requests.cpu=Nm`, `get\|describe\|delete resourcequota` |
 | | `logs POD`, `cordon\|uncordon NODE` |
 | git | `status`, `add PATH\|.\|-A`, `rm PATH`, `commit -m MSG`, `push [origin main]`, `log [--oneline]`, `diff [--staged]`, `show [COMMIT]`, `revert COMMIT` |
 | helm | `template RELEASE CHART [-f FILE] [--set K=V]`, `lint CHART`, `install RELEASE CHART [-f] [--set] [-n NS]`, `upgrade [--install] RELEASE CHART [-f] [--set]`, `rollback RELEASE [REV]`, `uninstall RELEASE`, `list\|history\|status RELEASE`, `get values\|manifest RELEASE` |

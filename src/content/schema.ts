@@ -4,7 +4,7 @@ import { rule } from '../sim/rules'
 const name = z.string().regex(/^[a-z][a-z0-9-]{0,39}$/)
 
 export const faultOffer = z.strictObject({
-  kind: z.enum(['disconnect', 'readiness', 'repo-down', 'capacity']),
+  kind: z.enum(['disconnect', 'readiness', 'repo-down', 'capacity', 'hang']),
   target: z.string().min(1).max(60),
   label: z.string().min(3).max(60),
   explain: z.string().min(10).max(300),

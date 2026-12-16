@@ -83,7 +83,7 @@ export function compare(w: World, app: Application): Comparison {
   const revision = app.observedRevision
   const { desired, error } = desiredAt(w, app, revision)
   if (error) return { revision, sync: 'Unknown', health: 'Unknown', error, resources: [], desired }
-  const resources: ResourceCompare[] = desired.filter((r): r is Exclude<ResourceSpec, { kind: 'Namespace' }> => r.kind !== 'Namespace').map(r => {
+  const resources: ResourceCompare[] = desired.filter((r): r is Extract<ResourceSpec, { kind: 'Deployment' | 'Service' }> => r.kind === 'Deployment' || r.kind === 'Service').map(r => {
     const ns = r.namespace ?? app.namespace
     const live = liveOf(w, r.kind, ns, r.name)
     const diff = diffSpec({ ...r, namespace: ns }, live)

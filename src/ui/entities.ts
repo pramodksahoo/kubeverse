@@ -77,7 +77,7 @@ export function gitState(w: World) {
   return { modified, staged, ahead: ahead.length, hasRemote: !!remote }
 }
 
-export const clearKind: Record<FaultOffer['kind'], FaultKind> = { disconnect: 'reconnect', readiness: 'readiness-clear', 'repo-down': 'repo-up', capacity: 'capacity-restore' }
+export const clearKind: Record<FaultOffer['kind'], FaultKind> = { disconnect: 'reconnect', readiness: 'readiness-clear', 'repo-down': 'repo-up', capacity: 'capacity-restore', hang: 'hang' }
 
 export function faultActive(w: World, f: FaultOffer) {
   if (f.kind === 'repo-down') return w.faults.some(x => x.kind === 'repo-unavailable')

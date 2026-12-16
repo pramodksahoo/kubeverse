@@ -13,8 +13,12 @@ type RuleShape =
   | { type: 'deploymentFailing'; name: string; namespace?: string }
   | { type: 'serviceExists'; name: string; namespace?: string; selector?: string; targetPort?: number }
   | { type: 'request'; service?: string; ok: boolean; fresh?: boolean; afterDetection?: boolean; distinctNodes?: number; image?: string; count?: number }
-  | { type: 'fault'; kind: 'disconnect' | 'readiness' | 'repo-unavailable' | 'capacity'; target?: string }
+  | { type: 'fault'; kind: 'disconnect' | 'readiness' | 'repo-unavailable' | 'capacity' | 'hang'; target?: string }
   | { type: 'nodeNotReady'; node: string }
+  | { type: 'quota'; namespace: string; pods?: number }
+  | { type: 'podDeleted'; app: string; namespace?: string }
+  | { type: 'podRestarted'; app: string; namespace?: string; min: number }
+  | { type: 'nodeCordoned'; node: string; cordoned: boolean }
   | { type: 'appStatus'; app: string; sync?: 'Synced' | 'OutOfSync' | 'Unknown'; health?: 'Healthy' | 'Progressing' | 'Degraded' | 'Missing' | 'Unknown'; atRemote?: boolean; automated?: boolean; selfHeal?: boolean; prune?: boolean }
   | { type: 'gitPushed'; path: string; contains: string }
   | { type: 'gitCommitted'; path: string; contains: string }
@@ -32,8 +36,12 @@ export const rule: z.ZodType<RuleShape> = z.lazy(() => z.discriminatedUnion('typ
   z.strictObject({ type: z.literal('deploymentFailing'), name, namespace: name.optional() }),
   z.strictObject({ type: z.literal('serviceExists'), name, namespace: name.optional(), selector: name.optional(), targetPort: z.number().int().optional() }),
   z.strictObject({ type: z.literal('request'), service: name.optional(), ok: z.boolean(), fresh: z.boolean().optional(), afterDetection: z.boolean().optional(), distinctNodes: z.number().int().min(1).max(4).optional(), image: z.string().optional(), count: z.number().int().min(1).max(8).optional() }),
-  z.strictObject({ type: z.literal('fault'), kind: z.enum(['disconnect', 'readiness', 'repo-unavailable', 'capacity']), target: z.string().optional() }),
+  z.strictObject({ type: z.literal('fault'), kind: z.enum(['disconnect', 'readiness', 'repo-unavailable', 'capacity', 'hang']), target: z.string().optional() }),
   z.strictObject({ type: z.literal('nodeNotReady'), node: z.string() }),
+  z.strictObject({ type: z.literal('quota'), namespace: name, pods: z.number().int().min(1).max(999).optional() }),
+  z.strictObject({ type: z.literal('podDeleted'), app: name, namespace: name.optional() }),
+  z.strictObject({ type: z.literal('podRestarted'), app: name, namespace: name.optional(), min: z.number().int().min(1).max(10) }),
+  z.strictObject({ type: z.literal('nodeCordoned'), node: z.string(), cordoned: z.boolean() }),
   z.strictObject({ type: z.literal('appStatus'), app: name, sync: z.enum(['Synced', 'OutOfSync', 'Unknown']).optional(), health: z.enum(['Healthy', 'Progressing', 'Degraded', 'Missing', 'Unknown']).optional(), atRemote: z.boolean().optional(), automated: z.boolean().optional(), selfHeal: z.boolean().optional(), prune: z.boolean().optional() }),
   z.strictObject({ type: z.literal('gitPushed'), path: z.string(), contains: z.string() }),
   z.strictObject({ type: z.literal('gitCommitted'), path: z.string(), contains: z.string() }),
@@ -84,6 +92,10 @@ export function check(w: World, r: Rule, since: Since): boolean {
     }
     case 'fault': return w.evidence.faults.some(f => f.startsWith(r.kind + ':' + (r.target ?? '')))
     case 'nodeNotReady': return !!w.nodes.find(n => n.name === r.node)?.notReady
+    case 'quota': return w.quotas.some(q => q.namespace === r.namespace && (r.pods === undefined || q.pods === r.pods))
+    case 'podDeleted': return w.evidence.deletes.some(x => x.startsWith((r.namespace ?? 'default') + '/' + r.app + '-'))
+    case 'podRestarted': return w.pods.filter(p => p.namespace === (r.namespace ?? 'default') && p.app === r.app).reduce((n, p) => n + p.restarts, 0) >= r.min
+    case 'nodeCordoned': return !!w.nodes.find(n => n.name === r.node) && !!w.nodes.find(n => n.name === r.node)?.cordoned === r.cordoned
     case 'appStatus': {
       const app = w.apps.find(a => a.name === r.app)
       if (!app) return false
